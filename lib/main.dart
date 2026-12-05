@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'models/quadra.dart';
+import 'models/agendamento.dart';
 import 'services/agendamento_service.dart';
 import 'services/api_exception.dart';
 import 'services/quadra_service.dart';
@@ -69,7 +70,7 @@ class _TennisAppState extends State<TennisApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Placeholder â€” Quadras de tÃªnis',
+      title: 'Set Point Arena â€” Quadras de tÃªnis',
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR'), Locale('en')],
       localizationsDelegates: const [
@@ -384,6 +385,13 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
               'Status: ${agendamento.status}',
             ),
             actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _cancelarAgendamento(agendamento);
+                },
+                child: const Text('Cancelar reserva'),
+              ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Entendi'),
@@ -422,6 +430,74 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
           _isSubmittingBooking = false;
         });
       }
+    }
+  }
+
+    Future<void> _cancelarAgendamento(Agendamento agendamento) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Cancelar reserva?'),
+          content: Text(
+            'Quadra: ${agendamento.quadraNome}\n'
+            'Data: ${_formatBookingDate(agendamento.data)}\n'
+            'Horário: ${agendamento.horarioInicio.substring(0, 5)}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Voltar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Cancelar reserva'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar != true || !mounted) return;
+
+    try {
+      await _agendamentoService.cancelarAgendamento(
+        agendamentoId: agendamento.id,
+        telefoneCliente: agendamento.telefoneCliente,
+      );
+
+      if (!mounted) return;
+
+      await _loadOccupiedTimes();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Reserva cancelada com sucesso.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+
+      final mensagem = error is ApiException
+          ? error.message
+          : 'Não foi possível conectar ao servidor.';
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            icon: const Icon(Icons.error_outline, color: Colors.red, size: 42),
+            title: const Text('Não foi possível cancelar'),
+            content: Text(mensagem),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Fechar'),
+              ),
+            ],
+          );
+        },
+      );
     }
   }
 
@@ -1313,7 +1389,7 @@ class _CourtCardState extends State<_CourtCard> {
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  'Clube Placeholder · São Paulo',
+                                  'Set Point Arena · São Paulo',
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.dmSans(
                                     color: _muted,
@@ -2144,7 +2220,7 @@ class _Brand extends StatelessWidget {
         BallLogo(color: color, size: 30),
         const SizedBox(width: 11),
         Text(
-          'placeholder',
+          'Set Point Arena',
           style: GoogleFonts.dmSans(
             color: color,
             fontSize: 20,

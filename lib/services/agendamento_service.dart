@@ -150,4 +150,28 @@ class AgendamentoService {
 
     return Agendamento.fromJson(Map<String, dynamic>.from(dados));
   }
+
+    Future<Agendamento> cancelarAgendamento({
+    required int agendamentoId,
+    required String telefoneCliente,
+  }) async {
+    final uri = ApiConfig.endpoint('agendamentos/$agendamentoId/cancelar/');
+
+    final response = await _post(
+      uri,
+      body: {'telefone_cliente': telefoneCliente},
+    );
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException.fromResponse(response);
+    }
+
+    final dados = decodeResponseBody(response);
+
+    if (dados is! Map) {
+      throw const FormatException('Resposta de cancelamento inválida.');
+    }
+
+    return Agendamento.fromJson(Map<String, dynamic>.from(dados));
+  }
 }
