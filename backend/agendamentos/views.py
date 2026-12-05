@@ -78,7 +78,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
             qs = qs.filter(data__lte=data_fim)
         return qs
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[AllowAny])
     def pagar(self, request, pk=None):
         agendamento = self.get_object()
 
@@ -100,7 +100,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
         agendamento.save(update_fields=["status"])
         return Response(self.get_serializer(agendamento).data)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[AllowAny])
     def cancelar(self, request, pk=None):
         agendamento = self.get_object()
         erro_data = self._verificar_data_passada(agendamento)
