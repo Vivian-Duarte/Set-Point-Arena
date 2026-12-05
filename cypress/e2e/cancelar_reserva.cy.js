@@ -4,20 +4,21 @@ describe('Cliente: cancelamento da reserva', () => {
   beforeEach(() => {
     stubCors();
     stubApiPublica();
-    cy.intercept(
-      { method: 'POST', pathname: '/api/agendamentos/' },
-      json(agendamentoFake(), 201),
-    );
+    cy.intercept({ method: 'POST', pathname: '/api/agendamentos/' }, json(agendamentoFake(), 201));
     cy.abrirApp();
     cy.wait('@getQuadras');
+
     cy.fltRolarAteReserva();
     cy.fltClick('Continuar reserva', { exact: false });
+    cy.flt('Dados para reserva');
     cy.fltType('Nome completo', 'Maria Souza');
     cy.fltType('Telefone com DDD', '31999998888');
     cy.fltClick('Enviar reserva');
     cy.flt('Solicitação registrada!');
+    cy.fltClick('Entendi');
+    cy.flt('Sua reserva:', { exact: false }); // a faixa nova
   });
-
+  
   it('cancela a reserva enviando o telefone do cliente', () => {
     cy.intercept(
       { method: 'POST', pathname: '/api/agendamentos/42/cancelar/' },

@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 
 import 'widgets/booking_form_dialog.dart';
+import 'widgets/weather_forecast.dart';
 
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -237,6 +238,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
   DateTime _date = DateUtils.dateOnly(DateTime.now());
 
   bool _booked = false;
+  Agendamento? _reservaAtiva;
 
   Set<String> _occupiedTimes = {};
 
@@ -402,6 +404,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
       setState(() {
         _occupiedTimes = {..._occupiedTimes, selectedTime};
         _booked = true;
+        _reservaAtiva = agendamento;
       });
 
       await showDialog<void>(
@@ -482,7 +485,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
     }
   }
 
-    Future<void> _cancelarAgendamento(Agendamento agendamento) async {
+     Future<void> _cancelarAgendamento(Agendamento agendamento) async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -491,7 +494,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
           content: Text(
             'Quadra: ${agendamento.quadraNome}\n'
             'Data: ${_formatBookingDate(agendamento.data)}\n'
-            'Horário: ${agendamento.horarioInicio.substring(0, 5)}',
+            'Horário: ${_formatBookingInterval(agendamento.horarioInicio)}',
           ),
           actions: [
             TextButton(
@@ -516,6 +519,11 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
       );
 
       if (!mounted) return;
+
+      setState(() {
+        _reservaAtiva = null;
+        _booked = false;
+      });
 
       await _loadOccupiedTimes();
 
@@ -699,6 +707,11 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
                   selectedCourt: _selectedCourt,
                   selectedTime: _selectedTime,
                   booked: _booked,
+                  reservaAtiva: _reservaAtiva,
+                  onCancelarReserva: () {
+                    final reserva = _reservaAtiva;
+                    if (reserva != null) _cancelarAgendamento(reserva);
+                  },
                   onCourt: (index) {
                     if (_isSubmittingBooking ||
                         index < 0 ||
@@ -1016,7 +1029,7 @@ class _AvailabilityCard extends StatelessWidget {
       const _SearchField(
         icon: Icons.location_on_outlined,
         label: 'Local',
-        value: 'São Paulo, SP',
+        value: 'João Monlevade, MG',
       ),
       _SearchField(
         icon: Icons.calendar_today_outlined,
@@ -1176,6 +1189,8 @@ class _CourtsSection extends StatelessWidget {
     required this.isLoading,
     required this.error,
     required this.onRetry,
+    required this.reservaAtiva,
+    required this.onCancelarReserva,
   });
 
   final bool mobile;
@@ -1196,6 +1211,8 @@ class _CourtsSection extends StatelessWidget {
   final bool isLoading;
   final String? error;
   final VoidCallback onRetry;
+  final Agendamento? reservaAtiva;
+  final VoidCallback onCancelarReserva;
 
   @override
   Widget build(BuildContext context) {
@@ -1294,7 +1311,75 @@ class _CourtsSection extends StatelessWidget {
               onTime: onTime,
               onBook: onBook,
             ),
+            if (reservaAtiva != null)
+              _ReservaAtivaBanner(
+                mobile: mobile,
+                agendamento: reservaAtiva!,
+                onCancelar: onCancelarReserva,
+            ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ReservaAtivaBanner extends StatelessWidget {
+  const _ReservaAtivaBanner({
+    required this.mobile,
+    required this.agendamento,
+    required this.onCancelar,
+  });
+
+  final bool mobile;
+  final Agendamento agendamento;
+  final VoidCallback onCancelar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: mobile ? 22 : 36,
+        vertical: 18,
+      ),
+      decoration: const BoxDecoration(
+        color: _green,
+        border: Border(top: BorderSide(color: Color(0x24FFFFFF))),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 24,
+        runSpacing: 12,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_circle_outline, color: _lime, size: 20),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  'Sua reserva: ${agendamento.quadraNome} · '
+                  '${_formatBookingDate(agendamento.data)} · '
+                  '${_formatBookingInterval(agendamento.horarioInicio)} · '
+                  'Código ${agendamento.id}',
+                  style: GoogleFonts.dmSans(color: Colors.white, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          OutlinedButton.icon(
+            onPressed: onCancelar,
+            icon: const Icon(Icons.close, size: 16),
+            label: const Text('Cancelar reserva'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Color(0x80FFFFFF)),
+              shape: const RoundedRectangleBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            ),
+          ),
         ],
       ),
     );
@@ -1452,7 +1537,7 @@ class _CourtCardState extends State<_CourtCard> {
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
-                                  'Set Point Arena · São Paulo',
+                                  'Set Point Arena · João Monlevade',
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.dmSans(
                                     color: _muted,
@@ -1590,6 +1675,8 @@ class _BookingPanel extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 16),
+        WeatherForecast(date: date, time: selectedTime),
       ],
     );
 
