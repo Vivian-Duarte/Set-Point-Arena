@@ -77,7 +77,7 @@ class _TennisAppState extends State<TennisApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Set Point Arena â€” Quadras de tÃªnis',
+      title: 'Set Point Arena',
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR'), Locale('en')],
       localizationsDelegates: const [
