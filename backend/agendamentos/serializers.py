@@ -15,6 +15,16 @@ class QuadraSerializer(serializers.ModelSerializer):
         model = Quadra
         fields = ["id", "nome", "tipo_piso", "valor_hora", "ativa"]
 
+    def validate_nome(self, value):
+        if not value or not value.strip():
+            raise serializers.ValidationError("O nome da quadra não pode estar em branco.")
+        return value.strip()
+
+    def validate_valor_hora(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("O valor por hora deve ser maior que zero.")
+        return value
+
 
 class AgendamentoSerializer(serializers.ModelSerializer):
     quadra_nome = serializers.CharField(source="quadra.nome", read_only=True)
@@ -96,6 +106,13 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         quadra = attrs["quadra"]
         data = attrs["data"]
         horario_inicio = attrs["horario_inicio"]
+
+        agora = timezone.localtime()
+        if data == agora.date() and horario_inicio <= agora.time():
+            raise serializers.ValidationError({
+                "horario_inicio": "Não é possível agendar um horário que já passou."
+            })
+
         telefone = re.sub(r"\D", "", attrs["telefone_cliente"])
 
         if len(telefone) not in (10, 11):
