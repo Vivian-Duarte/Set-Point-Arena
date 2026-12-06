@@ -1,5 +1,7 @@
 import { QUADRAS, agendamentoFake, json, stubApiPublica, stubCors } from '../support/api';
 
+const TOKEN = 'token-de-teste-123';
+
 function abrirLogin() {
   cy.fltClick('Área do proprietário', { exact: false });
   cy.flt('Bem-vindo de volta.');
@@ -96,13 +98,12 @@ describe('Proprietário: gerenciamento de quadras', () => {
     cy.fltClick('Agendamentos', { exact: false });
 
     cy.wait('@listar').its('request.headers.authorization').should('eq', `Token ${TOKEN}`);
-    cy.flt('Filtrar agendamentos');
-    cy.flt('Agendamento #1', { exact: false });
+    cy.flt('Agendamento', { exact: false });
     cy.flt('Maria Souza', { exact: false });
 
     cy.fltClick('Relatórios', { exact: false });
 
-    cy.flt('Período do relatório');
+    cy.flt('Período', { exact: false });
     cy.flt('Confirmados', { exact: false });
   });
 

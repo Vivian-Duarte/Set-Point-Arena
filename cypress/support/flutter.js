@@ -3,8 +3,11 @@ const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
 
 function achar($host, texto, { exact = true } = {}) {
   const alvo = norm(texto);
-  const bate = (valor) =>
-    exact ? norm(valor) === alvo : norm(valor).includes(alvo);
+  const bate = (valor) => {
+    const v = norm(valor);
+    if (!v) return false;
+    return exact ? v === alvo : v.includes(alvo);
+  };
   const todos = Array.from($host.find('*'));
 
   const porRotulo = todos.filter(
@@ -48,7 +51,11 @@ Cypress.Commands.add('fltAusente', (texto, opts = {}) => {
 });
 
 Cypress.Commands.add('fltClick', (texto, opts = {}) => {
-  cy.flt(texto, opts).click({ force: true });
+  cy.flt(texto, opts).then(($el) => {
+    const el = $el[0];
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    cy.wrap(el).click({ force: true });
+  });
 });
 
 Cypress.Commands.add('fltType', (texto, valor, opts = {}) => {
