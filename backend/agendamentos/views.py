@@ -26,10 +26,10 @@ class QuadraViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ["list", "retrieve"]:
             return [permissions.AllowAny()]
-        return [permissions.IsAuthenticated()]
+        return [permissions.IsAdminUser()]
 
     def get_queryset(self):
-        if self.request.user.is_authenticated:
+        if self.request.user.is_authenticated and self.request.user.is_staff:
             return Quadra.objects.all()
         return Quadra.objects.filter(ativa=True)
 
@@ -57,7 +57,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
         if self.action in ["create", "horarios_ocupados", "pagar", "cancelar"]:
             return [permissions.AllowAny()]
 
-        return [permissions.IsAuthenticated()]
+        return [permissions.IsAdminUser()]
 
     def get_queryset(self):
         qs = super().get_queryset()
