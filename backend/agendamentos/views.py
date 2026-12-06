@@ -1,6 +1,6 @@
 import requests
 from datetime import datetime
-
+from rest_framework.authtoken.views import ObtainAuthToken
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -22,14 +22,15 @@ from .services.weather_service import consultar_previsao
 
 class QuadraViewSet(viewsets.ModelViewSet):
     serializer_class = QuadraSerializer
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     def get_permissions(self):
         if self.action in ["list", "retrieve"]:
             return [permissions.AllowAny()]
-        return [permissions.IsAuthenticated()]
+        return [permissions.IsAdminUser()]
 
     def get_queryset(self):
-        if self.request.user.is_authenticated:
+        if self.request.user.is_authenticated and self.request.user.is_staff:
             return Quadra.objects.all()
         return Quadra.objects.filter(ativa=True)
 
@@ -37,11 +38,16 @@ class QuadraViewSet(viewsets.ModelViewSet):
 class AgendamentoViewSet(viewsets.ModelViewSet):
     serializer_class = AgendamentoSerializer
     queryset = Agendamento.objects.select_related("quadra").all()
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     def _verificar_data_passada(self, agendamento):
-        if agendamento.data < timezone.localdate():
+        agora = timezone.localtime()
+        hoje = agora.date()
+        if agendamento.data < hoje or (
+            agendamento.data == hoje and agendamento.horario_inicio <= agora.time()
+        ):
             return Response(
-                {"detail": "Agendamentos de datas passadas são apenas para leitura e não podem ser alterados."},
+                {"detail": "Agendamentos de datas ou horários passados são apenas para leitura e não podem ser alterados."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         return None
@@ -54,10 +60,10 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
         return super().update(request, *args, **kwargs)
     
     def get_permissions(self):
-        if self.action in ["create", "horarios_ocupados"]:
+        if self.action in ["create", "horarios_ocupados", "pagar", "cancelar"]:
             return [permissions.AllowAny()]
 
-        return [permissions.IsAuthenticated()]
+        return [permissions.IsAdminUser()]
 
     def get_queryset(self):
         qs = super().get_queryset()
@@ -137,7 +143,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
             }
         )
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], permission_classes=[AllowAny])
     def cancelar(self, request, pk=None):
         agendamento = self.get_object()
         erro_data = self._verificar_data_passada(agendamento)
@@ -255,3 +261,31 @@ class PrevisaoTempoView(APIView):
                 {"erro": "Não foi possível consultar a previsão do tempo."},
                 status=status.HTTP_502_BAD_GATEWAY
             )
+class LoginProprietarioView(ObtainAuthToken):
+    def post(self, request, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+
+        if not user.is_staff:
+            return Response(
+                {"detail": "Acesso permitido apenas para proprietários."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        token, _ = Token.objects.get_or_create(user=user)
+        return Response({"token": token.key})
+
+
+class LogoutView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        if request.auth:
+            request.auth.delete()
+        return Response(
+            {"detail": "Logout realizado com sucesso."},
+            status=status.HTTP_200_OK,
+        )

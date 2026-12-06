@@ -43,7 +43,7 @@ class QuadraAPITestCase(APITestCase):
         self.assertEqual(response_anon.status_code, status.HTTP_401_UNAUTHORIZED)
 
         # Com login do proprietário deve permitir
-        user = User.objects.create_user(username="dono", password="senha123")
+        user = User.objects.create_user(username="dono", password="senha123", is_staff=True)
         self.client.force_authenticate(user=user)
         response_auth = self.client.post(self.url_list, payload, format="json")
         self.assertEqual(response_auth.status_code, status.HTTP_201_CREATED)
@@ -314,6 +314,7 @@ class RequisitosFinaisTests(APITestCase):
             username="proprietario",
             email="dono@quadras.com",
             password="Senha@123",
+            is_staff=True,
         )
         self.quadra = Quadra.objects.create(
             nome="Quadra Central",
