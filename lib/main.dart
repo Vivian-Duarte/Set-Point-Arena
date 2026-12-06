@@ -15,7 +15,9 @@ import 'screens/owner_dashboard.dart';
 import 'services/agendamento_service.dart';
 import 'services/api_exception.dart';
 import 'services/auth_service.dart';
+import 'services/previsao_service.dart';
 import 'services/quadra_service.dart';
+import 'widgets/weather_forecast_card.dart';
 
 const _green = Color(0xFF153F35);
 const _greenDark = Color(0xFF0D2C25);
@@ -45,6 +47,7 @@ class _TennisAppState extends State<TennisApp> {
   late final QuadraService _quadraService;
   late final AgendamentoService _agendamentoService;
   late final AuthService _authService;
+  late final PrevisaoService _previsaoService;
 
   String? _ownerToken;
 
@@ -61,6 +64,8 @@ class _TennisAppState extends State<TennisApp> {
     _agendamentoService = AgendamentoService(client: _httpClient);
 
     _authService = AuthService(_httpClient);
+
+    _previsaoService = PrevisaoService(_httpClient);
   }
 
   @override
@@ -98,6 +103,7 @@ class _TennisAppState extends State<TennisApp> {
               quadraService: _quadraService,
               agendamentoService: _agendamentoService,
               authService: _authService,
+              previsaoService: _previsaoService,
               onAuthenticated: (token) {
                 setState(() {
                   _ownerToken = token;
@@ -206,12 +212,14 @@ class TennisLandingPage extends StatefulWidget {
     required this.quadraService,
     required this.agendamentoService,
     required this.authService,
+    required this.previsaoService,
     required this.onAuthenticated,
   });
 
   final QuadraService quadraService;
   final AgendamentoService agendamentoService;
   final AuthService authService;
+  final PrevisaoService previsaoService;
   final ValueChanged<String> onAuthenticated;
 
   @override
@@ -614,6 +622,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
                   mobile: _isMobile,
                   desktop: _isDesktop,
                   date: _date,
+                  previsaoService: widget.previsaoService,
                   occupiedTimes: _occupiedTimes,
                   isLoadingAvailability: _isLoadingAvailability,
                   availabilityError: _availabilityError,
@@ -1088,6 +1097,7 @@ class _CourtsSection extends StatelessWidget {
     required this.mobile,
     required this.desktop,
     required this.date,
+    required this.previsaoService,
     required this.occupiedTimes,
     required this.isLoadingAvailability,
     required this.availabilityError,
@@ -1107,6 +1117,7 @@ class _CourtsSection extends StatelessWidget {
   final bool desktop;
 
   final DateTime date;
+  final PrevisaoService previsaoService;
   final Set<String> occupiedTimes;
   final bool isLoadingAvailability;
   final String? availabilityError;
@@ -1219,6 +1230,25 @@ class _CourtsSection extends StatelessWidget {
               onTime: onTime,
               onBook: onBook,
             ),
+
+            if (!isLoadingAvailability &&
+                availabilityError == null &&
+                selectedTime.isNotEmpty &&
+                !occupiedTimes.contains(selectedTime)) ...[
+              const SizedBox(height: 20),
+
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: 560,
+                  child: WeatherForecastCard(
+                    service: previsaoService,
+                    data: date,
+                    horario: selectedTime,
+                  ),
+                ),
+              ),
+            ],
           ],
         ],
       ),
