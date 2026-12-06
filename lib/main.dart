@@ -107,6 +107,7 @@ class _TennisAppState extends State<TennisApp> {
           : OwnerDashboard(
               token: _ownerToken!,
               quadraService: _quadraService,
+              agendamentoService: _agendamentoService,
               onLogout: () {
                 setState(() {
                   _ownerToken = null;
