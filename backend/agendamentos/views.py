@@ -77,7 +77,7 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
 
         return qs
 
-@action(detail=False, methods=["get"], url_path="horarios-ocupados")
+    @action(detail=False, methods=["get"], url_path="horarios-ocupados")
     def horarios_ocupados(self, request):
         quadra_id = request.query_params.get("quadra")
         data = request.query_params.get("data")
