@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/agendamento.dart';
 import 'api_exception.dart';
+import 'auth_service.dart';
 
 class AgendamentoService {
   AgendamentoService({http.Client? client}) : this._internal(client);
@@ -13,8 +14,10 @@ class AgendamentoService {
 
   final http.Client? _client;
 
-  Future<http.Response> _get(Uri uri) {
-    final headers = {'Accept': 'application/json'};
+  Future<http.Response> _get(Uri uri, {String? token}) {
+    final headers = token == null
+        ? {'Accept': 'application/json'}
+        : AuthService.authenticatedHeaders(token);
 
     final client = _client;
 
@@ -25,10 +28,15 @@ class AgendamentoService {
     return http.get(uri, headers: headers);
   }
 
-  Future<http.Response> _post(Uri uri, {required Map<String, dynamic> body}) {
+  Future<http.Response> _post(
+    Uri uri, {
+    required Map<String, dynamic> body,
+    String? token,
+  }) {
     final headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      if (token != null) ...AuthService.authenticatedHeaders(token),
     };
 
     final encodedBody = jsonEncode(body);
@@ -39,6 +47,84 @@ class AgendamentoService {
     }
 
     return http.post(uri, headers: headers, body: encodedBody);
+  }
+
+  Future<List<Agendamento>> listarAgendamentosProprietario({
+    required String token,
+    DateTime? data,
+    DateTime? dataInicio,
+    DateTime? dataFim,
+  }) async {
+    if (data != null && (dataInicio != null || dataFim != null)) {
+      throw ArgumentError('Informe uma data específica ou um período.');
+    }
+
+    if (dataInicio != null &&
+        dataFim != null &&
+        _formatarData(dataInicio).compareTo(_formatarData(dataFim)) > 0) {
+      throw ArgumentError(
+        'A data inicial não pode ser posterior à data final.',
+      );
+    }
+
+    final queryParameters = <String, String>{
+      if (data != null) 'data': _formatarData(data),
+      if (dataInicio != null) 'data_inicio': _formatarData(dataInicio),
+      if (dataFim != null) 'data_fim': _formatarData(dataFim),
+    };
+
+    final uri = ApiConfig.endpoint(
+      'agendamentos/',
+      queryParameters: queryParameters,
+    );
+
+    final response = await _get(
+      uri,
+      token: token,
+    ).timeout(const Duration(seconds: 15));
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException.fromResponse(response);
+    }
+
+    final dados = decodeResponseBody(response);
+
+    if (dados is! List) {
+      throw const FormatException('Formato da lista de agendamentos inválido.');
+    }
+
+    return dados.map<Agendamento>((item) {
+      if (item is! Map) {
+        throw const FormatException('Agendamento inválido.');
+      }
+
+      return Agendamento.fromJson(Map<String, dynamic>.from(item));
+    }).toList();
+  }
+
+  Future<Agendamento> cancelarAgendamentoProprietario({
+    required String token,
+    required int id,
+  }) async {
+    final uri = ApiConfig.endpoint('agendamentos/$id/cancelar/');
+
+    final response = await _post(
+      uri,
+      body: <String, dynamic>{},
+      token: token,
+    ).timeout(const Duration(seconds: 15));
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException.fromResponse(response);
+    }
+
+    final dados = decodeResponseBody(response);
+
+    if (dados is! Map) {
+      throw const FormatException('Resposta de cancelamento inválida.');
+    }
+
+    return Agendamento.fromJson(Map<String, dynamic>.from(dados));
   }
 
   String _formatarData(DateTime data) {
@@ -151,7 +237,7 @@ class AgendamentoService {
     return Agendamento.fromJson(Map<String, dynamic>.from(dados));
   }
 
-    Future<Agendamento> cancelarAgendamento({
+  Future<Agendamento> cancelarAgendamento({
     required int agendamentoId,
     required String telefoneCliente,
   }) async {
@@ -160,7 +246,7 @@ class AgendamentoService {
     final response = await _post(
       uri,
       body: {'telefone_cliente': telefoneCliente},
-    );
+    ).timeout(const Duration(seconds: 15));
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException.fromResponse(response);
