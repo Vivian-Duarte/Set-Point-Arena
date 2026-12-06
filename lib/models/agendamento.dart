@@ -19,6 +19,19 @@ class Agendamento {
   final String horarioInicio;
   final String status;
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'quadra': quadra,
+      'quadra_nome': quadraNome,
+      'nome_cliente': nomeCliente,
+      'telefone_cliente': telefoneCliente,
+      'data': data.toIso8601String().split('T').first,
+      'horario_inicio': horarioInicio,
+      'status': status,
+    };
+  }
+
   factory Agendamento.fromJson(Map<String, dynamic> json) {
     return Agendamento(
       id: json['id'] as int,

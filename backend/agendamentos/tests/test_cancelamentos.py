@@ -82,7 +82,11 @@ class CancelamentoAPITestCase(APITestCase):
             args=[99999],
         )
 
-        response = self.client.post(url)
+        response = self.client.post(
+            url,
+            {"telefone_cliente": "31999990000"},
+            format="json",
+        )
 
         self.assertEqual(
             response.status_code,
@@ -105,6 +109,50 @@ class CancelamentoAPITestCase(APITestCase):
         self.assertEqual(
             segunda.status_code,
             status.HTTP_400_BAD_REQUEST,
+        )
+
+    def test_cancelamento_nao_sobrescreve_registro_ja_cancelado(self):
+        from unittest.mock import patch
+        from ..views import AgendamentoViewSet
+
+        cancelado_em_original = timezone.now() - timedelta(seconds=5)
+
+        self.client.force_authenticate(
+            user=self.proprietario
+        )
+
+        def simular_cancelamento_concorrente(agendamento):
+            Agendamento.objects.filter(
+                pk=agendamento.pk,
+            ).update(
+                status=Agendamento.Status.CANCELADO,
+                cancelado_em=cancelado_em_original,
+            )
+
+            return None
+
+        with patch.object(
+            AgendamentoViewSet,
+            "_verificar_data_passada",
+            side_effect=simular_cancelamento_concorrente,
+        ):
+            response = self.client.post(self.url)
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        self.agendamento.refresh_from_db()
+
+        self.assertEqual(
+            self.agendamento.status,
+            Agendamento.Status.CANCELADO,
+        )
+
+        self.assertEqual(
+            self.agendamento.cancelado_em,
+            cancelado_em_original,
         )
 
     def test_impedir_cancelamento_de_agendamento_passado(self):
@@ -133,16 +181,104 @@ class CancelamentoAPITestCase(APITestCase):
             status.HTTP_400_BAD_REQUEST,
         )
 
-    def test_cliente_nao_deve_cancelar_sem_codigo(self):
-        response = self.client.post(self.url)
+    def test_cliente_nao_deve_cancelar_sem_telefone(self):
+        response = self.client.post(
+            self.url,
+            {},
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        self.agendamento.refresh_from_db()
+
+        self.assertEqual(
+            self.agendamento.status,
+            Agendamento.Status.CONFIRMADO,
+        )
+
+        self.assertIsNone(self.agendamento.cancelado_em)
+
+    def test_cliente_nao_deve_cancelar_com_telefone_incorreto(self):
+        response = self.client.post(
+            self.url,
+            {"telefone_cliente": "31988887777"},
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+
+        self.agendamento.refresh_from_db()
+
+        self.assertEqual(
+            self.agendamento.status,
+            Agendamento.Status.CONFIRMADO,
+        )
+
+        self.assertIsNone(self.agendamento.cancelado_em)
+
+    def test_cliente_nao_deve_cancelar_com_telefone_invalido(self):
+        response = self.client.post(
+            self.url,
+            {"telefone_cliente": "123"},
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        self.agendamento.refresh_from_db()
+
+        self.assertEqual(
+            self.agendamento.status,
+            Agendamento.Status.CONFIRMADO,
+        )
+
+    def test_cliente_pode_cancelar_com_telefone_correto(self):
+        response = self.client.post(
+            self.url,
+            {"telefone_cliente": "31999990000"},
+            format="json",
+        )
 
         self.assertEqual(
             response.status_code,
             status.HTTP_200_OK,
         )
 
+        self.agendamento.refresh_from_db()
+
         self.assertEqual(
-            response.data["status"],
+            self.agendamento.status,
+            Agendamento.Status.CANCELADO,
+        )
+
+        self.assertIsNotNone(self.agendamento.cancelado_em)
+
+    def test_cliente_pode_cancelar_com_telefone_formatado(self):
+        response = self.client.post(
+            self.url,
+            {"telefone_cliente": "(31) 99999-0000"},
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_200_OK,
+        )
+
+        self.agendamento.refresh_from_db()
+
+        self.assertEqual(
+            self.agendamento.status,
             Agendamento.Status.CANCELADO,
         )
 

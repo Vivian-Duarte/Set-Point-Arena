@@ -61,7 +61,6 @@ jobs:
         with:
           browser: chrome
           config: baseUrl=http://127.0.0.1:8080
-          spec: cypress/e2e/cliente_reserva.cy.js,cypress/e2e/proprietario.cy.js
       
       - name: Upload screenshots on failure
         if: failure()

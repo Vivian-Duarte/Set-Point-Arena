@@ -1,5 +1,7 @@
+import re
 import requests
 from datetime import datetime
+from rest_framework.generics import get_object_or_404
 from rest_framework.authtoken.views import ObtainAuthToken
 from django.utils import timezone
 from rest_framework import permissions, status, viewsets
@@ -60,7 +62,13 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
         return super().update(request, *args, **kwargs)
     
     def get_permissions(self):
-        if self.action in ["create", "horarios_ocupados", "pagar", "cancelar"]:
+        if self.action in [
+            "create",
+            "horarios_ocupados",
+            "pagar",
+            "cancelar",
+            "consultar_status",
+        ]:
             return [permissions.AllowAny()]
 
         return [permissions.IsAdminUser()]
@@ -143,9 +151,64 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
             }
         )
 
+    @action(detail=True, methods=["post"], url_path="consultar-status")
+    def consultar_status(self, request, pk=None):
+        telefone = request.data.get("telefone_cliente", "")
+
+        if not isinstance(telefone, str):
+            telefone = ""
+
+        telefone = re.sub(r"\D", "", telefone)
+
+        if len(telefone) not in (10, 11):
+            return Response(
+                {"detail": "Informe um telefone válido com DDD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        agendamento = get_object_or_404(
+            Agendamento.objects.all(),
+            pk=pk,
+            telefone_cliente=telefone,
+        )
+
+        return Response(
+            {
+                "id": agendamento.id,
+                "status": agendamento.status,
+            },
+            status=status.HTTP_200_OK,
+        )
+
     @action(detail=True, methods=["post"], permission_classes=[AllowAny])
     def cancelar(self, request, pk=None):
-        agendamento = self.get_object()
+        is_proprietario = (
+            request.user.is_authenticated
+            and request.user.is_staff
+        )
+
+        if is_proprietario:
+            agendamento = self.get_object()
+        else:
+            telefone = request.data.get("telefone_cliente", "")
+
+            if not isinstance(telefone, str):
+                telefone = ""
+
+            telefone = re.sub(r"\D", "", telefone)
+
+            if len(telefone) not in (10, 11):
+                return Response(
+                    {"detail": "Informe um telefone válido com DDD."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            agendamento = get_object_or_404(
+                self.get_queryset(),
+                pk=pk,
+                telefone_cliente=telefone,
+            )
+
         erro_data = self._verificar_data_passada(agendamento)
         if erro_data:
             return erro_data
@@ -156,9 +219,25 @@ class AgendamentoViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        agendamento.status = Agendamento.Status.CANCELADO
-        agendamento.cancelado_em = timezone.now()
-        agendamento.save(update_fields=["status", "cancelado_em"])
+        registros_atualizados = Agendamento.objects.filter(
+            pk=agendamento.pk,
+            status__in=[
+                Agendamento.Status.PENDENTE,
+                Agendamento.Status.CONFIRMADO,
+            ],
+        ).update(
+            status=Agendamento.Status.CANCELADO,
+            cancelado_em=timezone.now(),
+        )
+
+        if registros_atualizados == 0:
+            return Response(
+                {"detail": "Agendamento não está mais ativo."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        agendamento.refresh_from_db()
+
         return Response(self.get_serializer(agendamento).data)
     
 class RecuperarSenhaView(APIView):

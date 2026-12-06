@@ -18,6 +18,7 @@ import 'services/api_exception.dart';
 import 'services/auth_service.dart';
 import 'services/previsao_service.dart';
 import 'services/quadra_service.dart';
+import 'services/reserva_local_service.dart';
 import 'widgets/weather_forecast_card.dart';
 
 const _green = Color(0xFF153F35);
@@ -247,7 +248,11 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
 
   bool _booked = false;
 
-  Agendamento? _reservaAtiva;
+  final List<Agendamento> _reservasAtivas = [];
+
+  final Set<int> _cancelamentosEmAndamento = {};
+
+  final ReservaLocalService _reservaLocalService = ReservaLocalService();
 
   Set<String> _occupiedTimes = {};
 
@@ -264,7 +269,97 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
     _quadraService = widget.quadraService;
     _agendamentoService = widget.agendamentoService;
 
-    _loadCourts();
+    _inicializarPagina();
+  }
+
+  Future<void> _inicializarPagina() async {
+    try {
+      final reservas = await _reservaLocalService.carregarReservas();
+
+      if (!mounted) return;
+
+      final reservasSincronizadas = await _sincronizarReservasLocais(reservas);
+
+      if (!mounted) return;
+
+      setState(() {
+        _reservasAtivas
+          ..clear()
+          ..addAll(reservasSincronizadas);
+      });
+
+      await _salvarReservasAtivas();
+    } catch (_) {
+      debugPrint('Não foi possível recuperar as reservas locais.');
+    }
+
+    if (!mounted) return;
+
+    await _loadCourts();
+  }
+
+  Future<List<Agendamento>> _sincronizarReservasLocais(
+    List<Agendamento> reservas,
+  ) async {
+    if (reservas.isEmpty) {
+      return [];
+    }
+
+    bool houveFalha = false;
+
+    final resultados = await Future.wait(
+      reservas.map<Future<Agendamento?>>((reserva) async {
+        try {
+          final status = await _agendamentoService.consultarStatusAgendamento(
+            agendamentoId: reserva.id,
+            telefoneCliente: reserva.telefoneCliente,
+          );
+
+          if (status == 'CANCELADO' || status == 'EXPIRADO') {
+            return null;
+          }
+
+          return Agendamento.fromJson({...reserva.toJson(), 'status': status});
+        } catch (_) {
+          houveFalha = true;
+
+          // Preserva a reserva local quando não for possível
+          // confirmar sua situação no backend.
+          return reserva;
+        }
+      }),
+    );
+
+    if (houveFalha && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível sincronizar todas as reservas. '
+            'Atualize a página para tentar novamente.',
+          ),
+        ),
+      );
+    }
+
+    return resultados.whereType<Agendamento>().toList();
+  }
+
+  Future<void> _salvarReservasAtivas() async {
+    try {
+      await _reservaLocalService.salvarReservas(_reservasAtivas);
+    } catch (_) {
+      debugPrint('Não foi possível armazenar as reservas locais.');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Não foi possível atualizar as reservas neste navegador.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _loadCourts() async {
@@ -413,8 +508,15 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
       setState(() {
         _occupiedTimes = {..._occupiedTimes, selectedTime};
         _booked = true;
-        _reservaAtiva = agendamento;
+
+        _reservasAtivas.removeWhere((reserva) => reserva.id == agendamento.id);
+
+        _reservasAtivas.add(agendamento);
       });
+
+      await _salvarReservasAtivas();
+
+      if (!mounted) return;
 
       await showDialog<void>(
         context: context,
@@ -488,6 +590,28 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
   }
 
   Future<void> _cancelarAgendamento(Agendamento agendamento) async {
+    if (!mounted ||
+        _cancelamentosEmAndamento.contains(agendamento.id) ||
+        !_reservasAtivas.any((reserva) => reserva.id == agendamento.id)) {
+      return;
+    }
+
+    setState(() {
+      _cancelamentosEmAndamento.add(agendamento.id);
+    });
+
+    try {
+      await _executarCancelamento(agendamento);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cancelamentosEmAndamento.remove(agendamento.id);
+        });
+      }
+    }
+  }
+
+  Future<void> _executarCancelamento(Agendamento agendamento) async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -523,9 +647,14 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
       if (!mounted) return;
 
       setState(() {
-        _reservaAtiva = null;
+        _reservasAtivas.removeWhere((reserva) => reserva.id == agendamento.id);
+
         _booked = false;
       });
+
+      await _salvarReservasAtivas();
+
+      if (!mounted) return;
 
       await _loadOccupiedTimes();
 
@@ -710,11 +839,9 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
                   selectedCourt: _selectedCourt,
                   selectedTime: _selectedTime,
                   booked: _booked,
-                  reservaAtiva: _reservaAtiva,
-                  onCancelarReserva: () {
-                    final reserva = _reservaAtiva;
-                    if (reserva != null) _cancelarAgendamento(reserva);
-                  },
+                  reservasAtivas: _reservasAtivas,
+                  cancelamentosEmAndamento: _cancelamentosEmAndamento,
+                  onCancelarReserva: _cancelarAgendamento,
                   onCourt: (index) {
                     if (_isSubmittingBooking ||
                         index < 0 ||
@@ -1215,7 +1342,8 @@ class _CourtsSection extends StatelessWidget {
     required this.isLoading,
     required this.error,
     required this.onRetry,
-    required this.reservaAtiva,
+    required this.reservasAtivas,
+    required this.cancelamentosEmAndamento,
     required this.onCancelarReserva,
   });
 
@@ -1238,8 +1366,9 @@ class _CourtsSection extends StatelessWidget {
   final bool isLoading;
   final String? error;
   final VoidCallback onRetry;
-  final Agendamento? reservaAtiva;
-  final VoidCallback onCancelarReserva;
+  final List<Agendamento> reservasAtivas;
+  final Set<int> cancelamentosEmAndamento;
+  final ValueChanged<Agendamento> onCancelarReserva;
 
   @override
   Widget build(BuildContext context) {
@@ -1342,11 +1471,13 @@ class _CourtsSection extends StatelessWidget {
               onBook: onBook,
             ),
 
-            if (reservaAtiva != null)
+            for (final reserva in reservasAtivas)
               _ReservaAtivaBanner(
                 mobile: mobile,
-                agendamento: reservaAtiva!,
-                onCancelar: onCancelarReserva,
+                agendamento: reserva,
+                onCancelar: cancelamentosEmAndamento.contains(reserva.id)
+                    ? null
+                    : () => onCancelarReserva(reserva),
               ),
 
             if (!isLoadingAvailability &&
@@ -1383,7 +1514,7 @@ class _ReservaAtivaBanner extends StatelessWidget {
 
   final bool mobile;
   final Agendamento agendamento;
-  final VoidCallback onCancelar;
+  final VoidCallback? onCancelar;
 
   @override
   Widget build(BuildContext context) {
