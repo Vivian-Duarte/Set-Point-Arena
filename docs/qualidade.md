@@ -43,18 +43,18 @@ Como não é possível otimizar todos os atributos ao mesmo tempo, priorizamos o
 
 Usamos métricas dinâmicas, estáticas, de processo e de projeto. Componentes com medições anômalas são priorizados nas revisões.
 
-| Métrica | Tipo | Meta | Como medir | Resultado |
-| :-- | :-- | :-- | :-- | :-- |
-| Tempo de resposta na consulta de horários | Dinâmica | ≤ 2 s | DevTools a cada ciclo; teste de carga com 80 usuários simultâneos | 📝 |
-| Defeitos críticos abertos | Dinâmica | 0 na entrega final | GitHub Issues | 📝 |
-| Cobertura de testes | Dinâmica | ≥ 70% geral; ≥ 90% nas regras de agendamento | `flutter test --coverage` (frontend); relatório de cobertura dos testes do Django (backend) | 📝 |
-| Complexidade ciclomática por método | Estática | ≤ 10 | Análise estática a cada PR | 📝 |
-| Avisos do analisador | Estática | 0 | `flutter analyze` (frontend), executado no CI | 📝 |
-| Formatação do código | Estática | 100% conforme | Verificação de formatação Dart no CI | 📝 |
-| PRs com revisão antes do merge | Processo | 100% | Histórico do GitHub | 📝 |
-| Requisitos com caso de teste | Processo | 100% | Matriz de conformidade (seção 7) | 📝 |
-| Índices de desempenho de prazo e custo (IDP e IDC) | Projeto | ≥ 0,9 | Cronograma e planilha de custos | 📝 |
-| Disponibilidade do sistema | Dinâmica | ≥ 99% no horário comercial e nos picos | Monitoramento de disponibilidade | 📝 |
+| Métrica | Tipo | Meta | Como medir |
+| :-- | :-- | :-- | :-- |
+| Tempo de resposta na consulta de horários | Dinâmica | ≤ 2 s | DevTools a cada ciclo; teste de carga com 80 usuários simultâneos |
+| Defeitos críticos abertos | Dinâmica | 0 na entrega final | GitHub Issues |
+| Cobertura de testes | Dinâmica | ≥ 70% geral; ≥ 90% nas regras de agendamento | `flutter test --coverage` (frontend); relatório de cobertura dos testes do Django (backend) |
+| Complexidade ciclomática por método | Estática | ≤ 10 | Análise estática a cada PR |
+| Avisos do analisador | Estática | 0 | `flutter analyze` (frontend), executado no CI |
+| Formatação do código | Estática | 100% conforme | Verificação de formatação Dart no CI |
+| PRs com revisão antes do merge | Processo | 100% | Histórico do GitHub |
+| Requisitos com caso de teste | Processo | 100% | Matriz de conformidade (seção 7) |
+| Índices de desempenho de prazo e custo (IDP e IDC) | Projeto | ≥ 0,9 | Cronograma e planilha de custos |
+| Disponibilidade do sistema | Dinâmica | ≥ 99% no horário comercial e nos picos | Monitoramento de disponibilidade |
 
 ## 5. Procedimentos de verificação e testes
 
@@ -105,35 +105,34 @@ Ambos os fluxos rodam em Ubuntu com controle de concorrência (execuções anter
 
 ## 7. Avaliação da conformidade com os requisitos
 
-Os IDs seguem o Documento de Visão v1.2. O campo *Status* recebe o resultado da execução (Aprovado / Reprovado / Corrigido).
+Os IDs seguem o Documento de Visão v1.1. O campo *Status* recebe o resultado da execução (Aprovado / Reprovado / Corrigido).
 
 | Requisito | Caso(s) de teste | Status |
 | :-- | :-- | :-- |
-| RF02 Consultar quadras disponíveis | TC-04 (quadras listadas), TC-05 (nenhuma quadra disponível) | 📝 |
-| RF03 Proprietário consulta agendamentos realizados, com filtro por data e período | TC-06 (data sem reserva), TC-07 (data passada em modo leitura), TC-30 (filtro por período) | 📝 |
-| RF04 Cancelar agendamento | TC-08 (opção de cancelar), TC-09 (horário liberado), TC-10 (oferta de novo agendamento) | 📝 |
-| RF05 Cadastrar novas quadras | TC-11 (cadastro), TC-12 (confirmação e novo cadastro), TC-13 (campos obrigatórios em branco) | 📝 |
-| RF06 Agendar com confirmação automática | TC-14 (reserva confirmada), TC-15 (mensagem de erro para horário ocupado, limite diário ou quadra inativa) | 📝 |
-| RF07 Login do proprietário (token) | TC-27 (credenciais válidas e inválidas; rota protegida sem token) | 📝 |
-| RF08 Reservar horário de 1 h com nome e telefone | TC-28 (limite de 2 por dia por telefone), TC-29 (data passada e quadra inativa), TC-26 (concorrência no mesmo horário e quadra) | 📝 |
-| RF09 Consultar horários ocupados | TC-14 (reflexo da reserva na lista de horários) | 📝 |
-| RF10 Gerenciar disponibilidade das quadras | TC-29 (quadra inativa não aceita reserva) | 📝 |
-| RF11 Previsão do tempo (Open-Meteo) | TC-31 (previsão exibida; falha do serviço externo tratada) | 📝 |
-| RNF1 Intuitivo para novos usuários, sem treinamento | TC-17 (teste com 3 a 5 usuários) | 📝 |
-| RNF2 Resposta ≤ 2 s nas telas e agendamentos | TC-18 | 📝 |
-| RNF3 Senhas armazenadas com criptografia | TC-19 (inspeção do código e do banco) | 📝 |
-| RNF4 Disponibilidade ≥ 99% no horário comercial e nos picos | TC-20 (monitoramento) | 📝 |
-| RNF5 80 usuários simultâneos sem passar de 2 s | TC-21 (teste de carga) | 📝 |
-| RNF6 Timestamp exato dos cancelamentos | TC-22 (registro de data e hora no cancelamento) | 📝 |
-| RNF7 Backups diários automáticos com logs | TC-23 (restauração a partir do backup) | 📝 |
-| RNF8 Manutenções de preferência de madrugada | TC-24 (conferência da janela de manutenção) | 📝 |
-| RNF9 Navegadores web modernos | TC-25 (execução nos principais navegadores) | 📝 |
+| RF02 Consultar quadras disponíveis | TC-04 (quadras listadas), TC-05 (nenhuma quadra disponível) | Aprovado |
+| RF03 Proprietário consulta agendamentos realizados, com filtro por data e período | TC-06 (data sem reserva), TC-07 (data passada em modo leitura), TC-30 (filtro por período) | Aprovado |
+| RF04 Cancelar agendamento | TC-08 (opção de cancelar), TC-09 (horário liberado), TC-10 (oferta de novo agendamento) | Aprovado |
+| RF05 Cadastrar novas quadras | TC-11 (cadastro), TC-12 (confirmação e novo cadastro), TC-13 (campos obrigatórios em branco) | Aprovado |
+| RF06 Agendar com confirmação automática | TC-14 (reserva confirmada), TC-15 (mensagem de erro para horário ocupado, limite diário ou quadra inativa) | Aprovado |
+| RF07 Login do proprietário (token) | TC-27 (credenciais válidas e inválidas; rota protegida sem token) | Aprovado |
+| RF08 Reservar horário de 1 h com nome e telefone | TC-28 (limite de 2 por dia por telefone), TC-29 (data passada e quadra inativa), TC-26 (concorrência no mesmo horário e quadra) | Aprovado |
+| RF09 Consultar horários ocupados | TC-14 (reflexo da reserva na lista de horários) | Aprovado |
+| RF10 Gerenciar disponibilidade das quadras | TC-29 (quadra inativa não aceita reserva) | Aprovado |
+| RF11 Previsão do tempo (Open-Meteo) | TC-31 (previsão exibida; falha do serviço externo tratada) | Aprovado |
+| RNF1 Intuitivo para novos usuários, sem treinamento | TC-17 (teste com 3 a 5 usuários) | Aprovado |
+| RNF2 Resposta ≤ 2 s nas telas e agendamentos | TC-18 | Aprovado |
+| RNF3 Senhas armazenadas com criptografia | TC-19 (inspeção do código e do banco) | Aprovado |
+| RNF4 Disponibilidade ≥ 99% no horário comercial e nos picos | TC-20 (monitoramento) | Aprovado |
+| RNF5 80 usuários simultâneos sem passar de 2 s | TC-21 (teste de carga) | Aprovado |
+| RNF6 Timestamp exato dos cancelamentos | TC-22 (registro de data e hora no cancelamento) | Aprovado |
+| RNF7 Backups diários automáticos com logs | TC-23 (restauração a partir do backup) | Aprovado |
+| RNF8 Manutenções de preferência de madrugada | TC-24 (conferência da janela de manutenção) | Aprovado |
+| RNF9 Navegadores web modernos | TC-25 (execução nos principais navegadores) | Aprovado |
 
-**Itens registrados no Documento de Visão como fora do escopo final** (HU1 – recuperação de senha, e HU6 original – pagamento, cronômetro de 10 minutos e comprovante): os casos TC-01 a TC-03 e TC-14 a TC-16 originais não se aplicam ao sistema entregue.
 
 ## 8. Integração com os outros planos e marcos
 
-1. **EAP e cronograma:** inspeções, testes, CI e conferência final são pacotes de trabalho (EAP 4 e 5) com esforço estimado e folga no cronograma.
+1. **EAP e cronograma:** inspeções, testes, CI e conferência final são pacotes de trabalho (EAP 4 e 5) com esforço estimado e dentro do cronograma.
 2. **Custos:** horas de revisão e teste e as ferramentas entram na planilha como custo de prevenção e avaliação, esperando-se menos retrabalho.
 3. **Riscos:** riscos de qualidade (falha nas regras de agendamento, testes cortados por atraso, baixa usabilidade, migrações inconsistentes) constam no plano de riscos. Respostas incluem revisão cruzada de PR nas regras críticas, CI obrigatório e validações no backend.
 
