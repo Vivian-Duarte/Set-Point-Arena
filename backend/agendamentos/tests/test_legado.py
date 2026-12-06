@@ -1,13 +1,16 @@
-from datetime import date, time, timedelta
+from datetime import time, timedelta
 
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 from ..models import Agendamento, Quadra
-from django.contrib.auth import get_user_model
+
+
+User = get_user_model()
+
 
 class QuadraAPITestCase(APITestCase):
     def setUp(self):
@@ -57,7 +60,7 @@ class AgendamentoAPITestCase(APITestCase):
             valor_hora="85.00",
             ativa=True,
         )
-        self.data_reserva = date.today() + timedelta(days=1)
+        self.data_reserva = timezone.localdate() + timedelta(days=1)
         self.url_list = reverse("agendamento-list")
 
     def _payload(self, horario="10:00:00", telefone="31999990000"):
@@ -75,14 +78,19 @@ class AgendamentoAPITestCase(APITestCase):
         self.assertEqual(response.data["status"], Agendamento.Status.CONFIRMADO)
 
     def test_bloquear_conflito_horario(self):
-        self.client.post(self.url_list, self._payload("10:00:00", "31999990001"), format="json")
+        primeira = self.client.post(
+            self.url_list,
+            self._payload("10:00:00", "31999990001"),
+            format="json",
+        )
+        self.assertEqual(primeira.status_code, status.HTTP_201_CREATED)
+
         response = self.client.post(
             self.url_list,
             self._payload("10:00:00", "31999990002"),
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
 
     def test_limite_dois_agendamentos_por_dia_por_telefone(self):
         primeira = self.client.post(
@@ -123,7 +131,6 @@ class AgendamentoAPITestCase(APITestCase):
             [1, 2],
         )
 
-
     def test_cancelamento_libera_slot_para_mesmo_cliente(self):
         telefone = "31999990000"
 
@@ -150,6 +157,7 @@ class AgendamentoAPITestCase(APITestCase):
         usuario = User.objects.create_user(
             username="proprietario_cancelamento",
             password="Senha@123",
+            is_staff=True,
         )
         self.client.force_authenticate(user=usuario)
 
@@ -159,6 +167,9 @@ class AgendamentoAPITestCase(APITestCase):
             cancelamento.status_code,
             status.HTTP_200_OK,
         )
+
+        # A nova reserva deve ser permitida sem autenticação.
+        self.client.force_authenticate(user=None)
 
         terceira = self.client.post(
             self.url_list,
@@ -185,7 +196,13 @@ class AgendamentoAPITestCase(APITestCase):
             reserva_primeira.status,
             Agendamento.Status.CANCELADO,
         )
+        self.assertIsNotNone(reserva_primeira.cancelado_em)
 
+        reserva_segunda = Agendamento.objects.get(pk=segunda.data["id"])
+        self.assertEqual(
+            reserva_segunda.status,
+            Agendamento.Status.CONFIRMADO,
+        )
 
     def test_reserva_pendente_antiga_continua_ocupando_slot(self):
         telefone = "31999990000"
@@ -238,7 +255,6 @@ class AgendamentoAPITestCase(APITestCase):
             Agendamento.Status.CONFIRMADO,
         )
 
-
     def test_banco_impede_reutilizacao_de_slot_ativo(self):
         telefone = "31999990000"
 
@@ -280,7 +296,7 @@ class AgendamentoAPITestCase(APITestCase):
     def test_cancelar_agendamento_libera_horario(self):
         agendamento = Agendamento.objects.create(
             quadra=self.quadra,
-            nome_cliente="Ana",
+            nome_cliente="Ana Silva",
             telefone_cliente="31966665555",
             data=self.data_reserva,
             horario_inicio=time(16, 0),
@@ -289,6 +305,7 @@ class AgendamentoAPITestCase(APITestCase):
         usuario = User.objects.create_user(
             username="proprietario_cancelamento",
             password="Senha@123",
+            is_staff=True,
         )
         self.client.force_authenticate(user=usuario)
 
@@ -299,17 +316,23 @@ class AgendamentoAPITestCase(APITestCase):
         self.assertEqual(response.data["status"], Agendamento.Status.CANCELADO)
         self.assertIsNotNone(response.data["cancelado_em"])
 
-        # Outro cliente deve conseguir reservar o horário liberado
+        agendamento.refresh_from_db()
+        self.assertEqual(agendamento.status, Agendamento.Status.CANCELADO)
+        self.assertIsNotNone(agendamento.cancelado_em)
+
+        # Outro cliente, sem autenticação, deve conseguir reservar o horário.
+        self.client.force_authenticate(user=None)
+
         nova_reserva = self.client.post(
             self.url_list,
             self._payload("16:00:00", "31955554444"),
             format="json",
         )
         self.assertEqual(nova_reserva.status_code, status.HTTP_201_CREATED)
-        
+
+
 class RequisitosFinaisTests(APITestCase):
     def setUp(self):
-        User = get_user_model()
         self.user = User.objects.create_user(
             username="proprietario",
             email="dono@quadras.com",
@@ -371,7 +394,7 @@ class RequisitosFinaisTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("data", response.data)
-    
+
     def test_hu3_bloqueia_alteracao_de_agendamento_passado(self):
         ontem = timezone.localdate() - timedelta(days=1)
         agendamento = Agendamento.objects.create(
@@ -382,7 +405,7 @@ class RequisitosFinaisTests(APITestCase):
             horario_inicio="10:00:00",
             status="CONFIRMADO",
         )
-    
+
         self.client.force_authenticate(user=self.user)
 
         resp_cancelar = self.client.post(

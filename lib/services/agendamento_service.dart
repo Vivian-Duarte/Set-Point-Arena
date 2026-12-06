@@ -237,6 +237,42 @@ class AgendamentoService {
     return Agendamento.fromJson(Map<String, dynamic>.from(dados));
   }
 
+  Future<String> consultarStatusAgendamento({
+    required int agendamentoId,
+    required String telefoneCliente,
+  }) async {
+    final uri = ApiConfig.endpoint(
+      'agendamentos/$agendamentoId/consultar-status/',
+    );
+
+    final response = await _post(
+      uri,
+      body: {'telefone_cliente': telefoneCliente},
+    ).timeout(const Duration(seconds: 10));
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw ApiException.fromResponse(response);
+    }
+
+    final dados = decodeResponseBody(response);
+
+    if (dados is! Map ||
+        dados['id'] != agendamentoId ||
+        dados['status'] is! String) {
+      throw const FormatException('Resposta da consulta de reserva inválida.');
+    }
+
+    final status = dados['status'] as String;
+
+    const statusValidos = {'PENDENTE', 'CONFIRMADO', 'CANCELADO', 'EXPIRADO'};
+
+    if (!statusValidos.contains(status)) {
+      throw const FormatException('Status de reserva desconhecido.');
+    }
+
+    return status;
+  }
+
   Future<Agendamento> cancelarAgendamento({
     required int agendamentoId,
     required String telefoneCliente,
