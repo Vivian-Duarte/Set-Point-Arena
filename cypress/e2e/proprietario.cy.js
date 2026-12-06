@@ -1,6 +1,4 @@
-import { QUADRAS, json, stubApiPublica, stubCors } from '../support/api';
-
-const TOKEN = 'token-de-teste-123';
+import { QUADRAS, agendamentoFake, json, stubApiPublica, stubCors } from '../support/api';
 
 function abrirLogin() {
   cy.fltClick('Área do proprietário', { exact: false });
@@ -89,12 +87,23 @@ describe('Proprietário: gerenciamento de quadras', () => {
     cy.flt('Tipo de piso: Saibro', { exact: false });
   });
 
-  it('navega pelas abas', () => {
+  it('navega pelas abas de agendamentos e relatórios', () => {
+    cy.intercept({ method: 'GET', pathname: '/api/agendamentos/' }, json([
+      agendamentoFake({ id: 1, nome_cliente: 'Maria Souza', status: 'CONFIRMADO' }),
+      agendamentoFake({ id: 2, nome_cliente: 'João Lima', status: 'PENDENTE', horario_inicio: '18:30:00' }),
+    ])).as('listar');
+
     cy.fltClick('Agendamentos', { exact: false });
-    cy.flt('Consulta de agendamentos em desenvolvimento.', { exact: false });
+
+    cy.wait('@listar').its('request.headers.authorization').should('eq', `Token ${TOKEN}`);
+    cy.flt('Filtrar agendamentos');
+    cy.flt('Agendamento #1', { exact: false });
+    cy.flt('Maria Souza', { exact: false });
 
     cy.fltClick('Relatórios', { exact: false });
-    cy.flt('Relatórios de locações em desenvolvimento.', { exact: false });
+
+    cy.flt('Período do relatório');
+    cy.flt('Confirmados', { exact: false });
   });
 
   it('valida o formulário de nova quadra', () => {
