@@ -6,6 +6,7 @@ import '../services/api_exception.dart';
 import '../services/quadra_service.dart';
 import '../widgets/court_form_dialog.dart';
 import 'owner_bookings_screen.dart';
+import 'owner_reports_screen.dart';
 
 const _green = Color(0xFF153F35);
 const _cream = Color(0xFFF4F0E6);
@@ -448,35 +449,6 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
     );
   }
 
-  Widget _placeholder({
-    required IconData icon,
-    required String title,
-    required String message,
-  }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: _green),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(
-                color: _green,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(message, textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -514,10 +486,9 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
               token: widget.token,
               service: widget.agendamentoService,
             ),
-            _placeholder(
-              icon: Icons.bar_chart,
-              title: 'Relatórios',
-              message: 'Relatórios de locações em desenvolvimento.',
+            OwnerReportsScreen(
+              token: widget.token,
+              service: widget.agendamentoService,
             ),
           ],
         ),
