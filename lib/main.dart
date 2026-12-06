@@ -1389,10 +1389,7 @@ class _ReservaAtivaBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal: mobile ? 22 : 36,
-        vertical: 18,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 22 : 36, vertical: 18),
       decoration: const BoxDecoration(
         color: _green,
         border: Border(top: BorderSide(color: Color(0x24FFFFFF))),
