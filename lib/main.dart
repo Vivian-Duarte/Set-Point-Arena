@@ -15,7 +15,9 @@ import 'screens/owner_dashboard.dart';
 import 'services/agendamento_service.dart';
 import 'services/api_exception.dart';
 import 'services/auth_service.dart';
+import 'services/previsao_service.dart';
 import 'services/quadra_service.dart';
+import 'widgets/weather_forecast_card.dart';
 
 const _green = Color(0xFF153F35);
 const _greenDark = Color(0xFF0D2C25);
@@ -45,6 +47,7 @@ class _TennisAppState extends State<TennisApp> {
   late final QuadraService _quadraService;
   late final AgendamentoService _agendamentoService;
   late final AuthService _authService;
+  late final PrevisaoService _previsaoService;
 
   String? _ownerToken;
 
@@ -61,6 +64,8 @@ class _TennisAppState extends State<TennisApp> {
     _agendamentoService = AgendamentoService(client: _httpClient);
 
     _authService = AuthService(_httpClient);
+
+    _previsaoService = PrevisaoService(_httpClient);
   }
 
   @override
@@ -98,6 +103,7 @@ class _TennisAppState extends State<TennisApp> {
               quadraService: _quadraService,
               agendamentoService: _agendamentoService,
               authService: _authService,
+              previsaoService: _previsaoService,
               onAuthenticated: (token) {
                 setState(() {
                   _ownerToken = token;
@@ -106,6 +112,8 @@ class _TennisAppState extends State<TennisApp> {
             )
           : OwnerDashboard(
               token: _ownerToken!,
+              quadraService: _quadraService,
+              agendamentoService: _agendamentoService,
               onLogout: () {
                 setState(() {
                   _ownerToken = null;
@@ -204,12 +212,14 @@ class TennisLandingPage extends StatefulWidget {
     required this.quadraService,
     required this.agendamentoService,
     required this.authService,
+    required this.previsaoService,
     required this.onAuthenticated,
   });
 
   final QuadraService quadraService;
   final AgendamentoService agendamentoService;
   final AuthService authService;
+  final PrevisaoService previsaoService;
   final ValueChanged<String> onAuthenticated;
 
   @override
@@ -612,6 +622,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
                   mobile: _isMobile,
                   desktop: _isDesktop,
                   date: _date,
+                  previsaoService: widget.previsaoService,
                   occupiedTimes: _occupiedTimes,
                   isLoadingAvailability: _isLoadingAvailability,
                   availabilityError: _availabilityError,
@@ -654,7 +665,7 @@ class _TennisLandingPageState extends State<TennisLandingPage> {
               ),
               Container(
                 key: _stepsKey,
-                child: _StepsSection(mobile: _isMobile),
+                child: _StepsSection(mobile: !_isDesktop),
               ),
               Container(
                 key: _clubKey,
@@ -813,24 +824,44 @@ class _Header extends StatelessWidget {
                 _NavLink('O clube', onClub),
               ],
             ),
-          OutlinedButton.icon(
-            onPressed: onLogin,
-            icon: const Icon(Icons.person_outline, size: 17),
-            label: mobile
-                ? const SizedBox.shrink()
-                : const Text('Área do proprietário'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              backgroundColor: const Color(0x0FFFFFFF),
-              side: const BorderSide(color: Color(0x6BFFFFFF)),
-              minimumSize: mobile ? const Size(42, 42) : null,
-              padding: mobile
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-              shape: const StadiumBorder(),
-              textStyle: GoogleFonts.dmSans(fontSize: 13),
+          if (mobile)
+            Tooltip(
+              message: 'Área do proprietário',
+              child: SizedBox.square(
+                dimension: 42,
+                child: OutlinedButton(
+                  onPressed: onLogin,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: const Color(0x0FFFFFFF),
+                    side: const BorderSide(color: Color(0x6BFFFFFF)),
+                    minimumSize: const Size(42, 42),
+                    padding: EdgeInsets.zero,
+                    shape: const CircleBorder(),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    alignment: Alignment.center,
+                  ),
+                  child: const Icon(Icons.person_outline, size: 19),
+                ),
+              ),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: onLogin,
+              icon: const Icon(Icons.person_outline, size: 17),
+              label: const Text('Área do proprietário'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: const Color(0x0FFFFFFF),
+                side: const BorderSide(color: Color(0x6BFFFFFF)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 15,
+                ),
+                shape: const StadiumBorder(),
+                textStyle: GoogleFonts.dmSans(fontSize: 13),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -864,7 +895,9 @@ class _HeroCopy extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final titleSize = mobile ? 57.0 : (width * .067).clamp(58.0, 100.0);
+    final titleSize = mobile
+        ? (width * .135).clamp(38.0, 57.0)
+        : (width * .067).clamp(58.0, 100.0);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 790),
       child: Column(
@@ -1086,6 +1119,7 @@ class _CourtsSection extends StatelessWidget {
     required this.mobile,
     required this.desktop,
     required this.date,
+    required this.previsaoService,
     required this.occupiedTimes,
     required this.isLoadingAvailability,
     required this.availabilityError,
@@ -1105,6 +1139,7 @@ class _CourtsSection extends StatelessWidget {
   final bool desktop;
 
   final DateTime date;
+  final PrevisaoService previsaoService;
   final Set<String> occupiedTimes;
   final bool isLoadingAvailability;
   final String? availabilityError;
@@ -1124,9 +1159,6 @@ class _CourtsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final side = mobile ? 20.0 : width * .06;
-    final visibleCourts = !desktop && !mobile
-        ? courts.take(2).toList()
-        : courts;
 
     return Container(
       constraints: const BoxConstraints(maxWidth: 1500),
@@ -1138,7 +1170,7 @@ class _CourtsSection extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _SectionHeading(mobile: mobile),
+          _SectionHeading(mobile: !desktop),
 
           const SizedBox(height: 44),
 
@@ -1171,34 +1203,40 @@ class _CourtsSection extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: 32),
               child: Text('Nenhuma quadra ativa foi encontrada.'),
             )
-          else if (mobile)
-            Column(
-              children: [
-                for (var i = 0; i < visibleCourts.length; i++) ...[
-                  _CourtCard(
-                    court: visibleCourts[i],
-                    selected: selectedCourt == i,
-                    onTap: () => onCourt(i),
-                  ),
-                  if (i != visibleCourts.length - 1) const SizedBox(height: 18),
-                ],
-              ],
-            )
           else
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < visibleCourts.length; i++) ...[
-                  Expanded(
-                    child: _CourtCard(
-                      court: visibleCourts[i],
-                      selected: selectedCourt == i,
-                      onTap: () => onCourt(i),
-                    ),
-                  ),
-                  if (i != visibleCourts.length - 1) const SizedBox(width: 18),
-                ],
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const spacing = 18.0;
+
+                final maxColumns = mobile
+                    ? 1
+                    : constraints.maxWidth >= 1000
+                    ? 3
+                    : 2;
+
+                final columns = courts.length < maxColumns
+                    ? courts.length
+                    : maxColumns;
+
+                final cardWidth =
+                    (constraints.maxWidth - (columns - 1) * spacing) / columns;
+
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: spacing,
+                  children: [
+                    for (var i = 0; i < courts.length; i++)
+                      SizedBox(
+                        width: cardWidth,
+                        child: _CourtCard(
+                          court: courts[i],
+                          selected: selectedCourt == i,
+                          onTap: () => onCourt(i),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
 
           if (!isLoading && error == null && courts.isNotEmpty) ...[
@@ -1217,6 +1255,25 @@ class _CourtsSection extends StatelessWidget {
               onTime: onTime,
               onBook: onBook,
             ),
+
+            if (!isLoadingAvailability &&
+                availabilityError == null &&
+                selectedTime.isNotEmpty &&
+                !occupiedTimes.contains(selectedTime)) ...[
+              const SizedBox(height: 20),
+
+              Align(
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: 560,
+                  child: WeatherForecastCard(
+                    service: previsaoService,
+                    data: date,
+                    horario: selectedTime,
+                  ),
+                ),
+              ),
+            ],
           ],
         ],
       ),
@@ -1557,20 +1614,38 @@ class _BookingPanel extends StatelessWidget {
             ),
           )
         else
-          Row(
-            children: [
-              for (var i = 0; i < court.slots.length; i++) ...[
-                Expanded(
-                  child: _TimeButton(
-                    time: court.slots[i],
-                    selected: selectedTime == court.slots[i],
-                    occupied: occupiedTimes.contains(court.slots[i]),
-                    onTap: () => onTime(court.slots[i]),
-                  ),
-                ),
-                if (i != court.slots.length - 1) const SizedBox(width: 8),
-              ],
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 8.0;
+              const minButtonWidth = 88.0;
+
+              final columns =
+                  ((constraints.maxWidth + spacing) /
+                          (minButtonWidth + spacing))
+                      .floor()
+                      .clamp(1, court.slots.length)
+                      .toInt();
+
+              final buttonWidth =
+                  (constraints.maxWidth - (columns - 1) * spacing) / columns;
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final time in court.slots)
+                    SizedBox(
+                      width: buttonWidth,
+                      child: _TimeButton(
+                        time: time,
+                        selected: selectedTime == time,
+                        occupied: occupiedTimes.contains(time),
+                        onTap: () => onTime(time),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
       ],
     );
@@ -1582,11 +1657,13 @@ class _BookingPanel extends StatelessWidget {
         !occupiedTimes.contains(selectedTime) &&
         !booked;
 
-    final total = Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Column(
+    final tabletLayout = !mobile && MediaQuery.sizeOf(context).width < 1280;
+
+    final total = LayoutBuilder(
+      builder: (context, constraints) {
+        final price = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'TOTAL',
@@ -1606,19 +1683,54 @@ class _BookingPanel extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: SizedBox(
-            height: 48,
-            child: _LimeButton(
-              label: booked ? 'Horário selecionado' : 'Continuar reserva',
-              leading: booked ? Icons.check : null,
-              onPressed: canContinue ? onBook : null,
+        );
+
+        final button = FilledButton(
+          onPressed: canContinue ? onBook : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: _lime,
+            foregroundColor: _greenDark,
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            shape: const RoundedRectangleBorder(),
+            textStyle: GoogleFonts.dmSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
-      ],
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  booked ? 'Horário selecionado' : 'Continuar reserva',
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                ),
+              ),
+              if (!tabletLayout) ...[
+                const SizedBox(width: 8),
+                Icon(booked ? Icons.check : Icons.arrow_forward, size: 18),
+              ],
+            ],
+          ),
+        );
+
+        if (tabletLayout || constraints.maxWidth < 400) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [price, const SizedBox(height: 12), button],
+          );
+        }
+
+        return Row(
+          children: [
+            price,
+            const SizedBox(width: 20),
+            Expanded(child: button),
+          ],
+        );
+      },
     );
 
     return Container(
@@ -1644,7 +1756,7 @@ class _BookingPanel extends StatelessWidget {
                 ),
               ],
             )
-          : desktop
+          : desktop && MediaQuery.sizeOf(context).width >= 1280
           ? Row(
               children: [
                 Expanded(flex: 11, child: details),
@@ -1663,11 +1775,8 @@ class _BookingPanel extends StatelessWidget {
                     Expanded(flex: 2, child: times),
                   ],
                 ),
-                const SizedBox(height: 28),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(width: 340, child: total),
-                ),
+                const SizedBox(height: 24),
+                SizedBox(width: double.infinity, child: total),
               ],
             ),
     );
@@ -2204,13 +2313,11 @@ class _LimeButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.rounded = false,
-    this.leading,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final bool rounded;
-  final IconData? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -2230,10 +2337,6 @@ class _LimeButton extends StatelessWidget {
         mainAxisSize: rounded ? MainAxisSize.min : MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (leading != null) ...[
-            Icon(leading, size: 18),
-            const SizedBox(width: 10),
-          ],
           if (rounded)
             Text(
               label,
@@ -2251,10 +2354,8 @@ class _LimeButton extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-          if (leading == null) ...[
-            const SizedBox(width: 16),
-            const Icon(Icons.arrow_forward, size: 18),
-          ],
+          const SizedBox(width: 16),
+          const Icon(Icons.arrow_forward, size: 18),
         ],
       ),
     );
