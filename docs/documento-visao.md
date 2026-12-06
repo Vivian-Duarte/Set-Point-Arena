@@ -1,12 +1,7 @@
-# Documento de Visão — Set Point Arena
+# Documento de Visão
 
-> **Sistema Web para Agendamento de Quadras de Tênis**
-
-> **Versão do resumo:** 1.0  
-> **Última atualização:** 05/12/2026  
-> **Versão do documento original:** 1.0  
-> **Data do documento original:** 19/10/2026  
-> **Projeto:** Sistema Web para Agendamento de Quadras de Tênis (GPS)
+> **Versão do resumo:** 1.1      
+> **Projeto:** Sistema Web para Agendamento de Quadras de Tênis
 
 ## Visão geral do sistema
 
@@ -105,9 +100,7 @@ O Documento de Visão estabelece a base para os demais documentos de planejament
 
 ## Documento completo
 
-A versão completa do Documento de Visão, incluindo as histórias de usuário, cenários de teste e especificações detalhadas dos requisitos, pode ser encontrada em:
-
-**Localização:** `docs/documentos-completos/Documento de Visão.pdf`
+A versão completa do Documento de Visão, incluindo as histórias de usuário, cenários de teste e especificações detalhadas dos requisitos, pode ser encontrada na última versão entregue no moodle.
 
 ---
 
@@ -116,4 +109,4 @@ A versão completa do Documento de Visão, incluindo as histórias de usuário, 
 | Data | Versão | Descrição |
 |---|---|---|
 | 19/10/2026 | 1.0 | Criação do Documento de Visão original. |
-| 05/12/2026 | 1.0 | Elaboração do resumo para documentação do repositório. |
+| 29/10/2026 | 1.1 | Revisão do documento de Visão. |
