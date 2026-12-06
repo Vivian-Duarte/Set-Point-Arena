@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/quadra.dart';
+import '../services/agendamento_service.dart';
 import '../services/api_exception.dart';
 import '../services/quadra_service.dart';
 import '../widgets/court_form_dialog.dart';
+import 'owner_bookings_screen.dart';
 
 const _green = Color(0xFF153F35);
 const _cream = Color(0xFFF4F0E6);
@@ -12,12 +14,14 @@ class OwnerDashboard extends StatefulWidget {
   const OwnerDashboard({
     required this.token,
     required this.quadraService,
+    required this.agendamentoService,
     required this.onLogout,
     super.key,
   });
 
   final String token;
   final QuadraService quadraService;
+  final AgendamentoService agendamentoService;
   final VoidCallback onLogout;
 
   @override
@@ -506,10 +510,9 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         body: TabBarView(
           children: [
             _buildCourts(),
-            _placeholder(
-              icon: Icons.calendar_month,
-              title: 'Agendamentos',
-              message: 'Consulta de agendamentos em desenvolvimento.',
+            OwnerBookingsScreen(
+              token: widget.token,
+              service: widget.agendamentoService,
             ),
             _placeholder(
               icon: Icons.bar_chart,
