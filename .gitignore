@@ -72,5 +72,8 @@ __pycache__/
 .coverage
 htmlcov/
 
-#Node modules para os testes Cypress
-node_modules
+# Node / Cypress
+node_modules/
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
