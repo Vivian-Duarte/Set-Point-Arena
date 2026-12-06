@@ -1,7 +1,5 @@
 # Estrutura Analítica do Projeto (EAP)
 
-A EAP decompõe o trabalho necessário para entregar o sistema em **entregas** e **pacotes de trabalho**, no nível de detalhe usado pelo cronograma e pela planilha de custos. A soma das horas planejadas é de **444 horas-pessoa** (270 h das atividades do cronograma e 174 h dos complementos).
-
 ## 1. Visão hierárquica
 
 ```
@@ -79,7 +77,6 @@ Set Point Arena
 | 5.2 | Publicação web e backup | Sistema acessível pelo navegador; backup e documentação de configuração | X10 | Backend |
 | 5.3 | Apresentação do sistema | Demonstração das funcionalidades e das lições aprendidas | X11 (8 h) | Equipe |
 
-📝 *Onde consta "Backend", "Frontend" ou "Equipe", a divisão por pessoa é detalhada com base no histórico do GitHub.*
 
 ## 3. Cobertura e rastreabilidade
 
