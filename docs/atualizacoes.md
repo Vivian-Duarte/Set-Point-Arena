@@ -6,8 +6,6 @@ Sistema Web para Agendamento de Quadras de Tênis
 **Prazo final da disciplina:** 06/12/2026 · **Entrega interna planejada:** 03/12/2026
 **Base:** Guia PMBOK (planejamento, execução e controle) · **Ciclo de vida:** ágil, em 4 Sprints
 
-> Legenda: ✅ confirmado nos documentos/relatório · ⚠️ **CONFIRMAR** (divergência entre documentos e implementação) · 📝 a preencher.
-
 ---
 
 ## 1. Mapa dos artefatos
