@@ -186,15 +186,17 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
     final hora = widget.horario.split(':').first;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           '${_formatarData(widget.data)} • '
           'Previsão das $hora:00',
+          textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: Colors.grey),
         ),
         const SizedBox(height: 16),
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               _iconeTempo(previsao.codigoTempo),
@@ -204,12 +206,14 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
               size: 56,
             ),
             const SizedBox(width: 16),
-            Expanded(
+            Flexible(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     '${_formatarNumero(previsao.temperatura)} °C',
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: _green,
                       fontSize: 32,
@@ -218,6 +222,7 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
                   ),
                   Text(
                     previsao.descricao,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 16),
                   ),
                 ],
@@ -226,28 +231,33 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
           ],
         ),
         const SizedBox(height: 24),
-        Wrap(
-          spacing: 12,
-          runSpacing: 16,
-          alignment: WrapAlignment.center,
-          children: [
-            _indicador(
-              icon: Icons.umbrella,
-              titulo: 'Chance de chuva',
-              valor:
-                  '${_formatarNumero(previsao.probabilidadeChuva, casas: 0)}%',
-            ),
-            _indicador(
-              icon: Icons.water_drop,
-              titulo: 'Precipitação',
-              valor: '${_formatarNumero(previsao.precipitacao)} mm',
-            ),
-            _indicador(
-              icon: Icons.air,
-              titulo: 'Vento',
-              valor: '${_formatarNumero(previsao.velocidadeVento)} km/h',
-            ),
-          ],
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 16,
+            alignment: WrapAlignment.center,
+            runAlignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _indicador(
+                icon: Icons.umbrella,
+                titulo: 'Chance de chuva',
+                valor:
+                    '${_formatarNumero(previsao.probabilidadeChuva, casas: 0)}%',
+              ),
+              _indicador(
+                icon: Icons.water_drop,
+                titulo: 'Precipitação',
+                valor: '${_formatarNumero(previsao.precipitacao)} mm',
+              ),
+              _indicador(
+                icon: Icons.air,
+                titulo: 'Vento',
+                valor: '${_formatarNumero(previsao.velocidadeVento)} km/h',
+              ),
+            ],
+          ),
         ),
         if (previsao.possuiPrevisaoDeChuva) ...[
           const SizedBox(height: 16),
@@ -280,6 +290,7 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
         const Text(
           'A previsão meteorológica é informativa '
           'e pode sofrer alterações.',
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12,
             color: Colors.grey,
@@ -301,12 +312,14 @@ class _WeatherForecastCardState extends State<WeatherForecastCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(Icons.cloud_outlined, color: _green),
                 SizedBox(width: 10),
-                Expanded(
+                Flexible(
                   child: Text(
                     'Previsão para seu agendamento',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
                       color: _green,
                       fontSize: 18,
