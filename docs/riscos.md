@@ -1,7 +1,5 @@
 # Gerenciamento de Riscos
 
-**Versão 1.2** · Revisão para a stack final (Flutter + Django/DRF). (riscos que citavam Firebase foram atualizados)
-
 ## 1. Matriz de riscos
 
 | ID | Área | Risco | Classe | Prob. | Impacto | Grau |
