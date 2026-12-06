@@ -6,7 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
-from .models import Agendamento, Quadra
+from ..models import Agendamento, Quadra
 from django.contrib.auth import get_user_model
 
 class QuadraAPITestCase(APITestCase):
