@@ -67,6 +67,8 @@ class _TennisAppState extends State<TennisApp> {
     _authService = AuthService(_httpClient);
 
     _previsaoService = PrevisaoService(_httpClient);
+
+    _previsaoService = PrevisaoService(_httpClient);
   }
 
   @override
@@ -944,6 +946,44 @@ class _Header extends StatelessWidget {
                 textStyle: GoogleFonts.dmSans(fontSize: 13),
               ),
             ),
+          if (mobile)
+            Tooltip(
+              message: 'Área do proprietário',
+              child: SizedBox.square(
+                dimension: 42,
+                child: OutlinedButton(
+                  onPressed: onLogin,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    backgroundColor: const Color(0x0FFFFFFF),
+                    side: const BorderSide(color: Color(0x6BFFFFFF)),
+                    minimumSize: const Size(42, 42),
+                    padding: EdgeInsets.zero,
+                    shape: const CircleBorder(),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    alignment: Alignment.center,
+                  ),
+                  child: const Icon(Icons.person_outline, size: 19),
+                ),
+              ),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: onLogin,
+              icon: const Icon(Icons.person_outline, size: 17),
+              label: const Text('Área do proprietário'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: const Color(0x0FFFFFFF),
+                side: const BorderSide(color: Color(0x6BFFFFFF)),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 15,
+                ),
+                shape: const StadiumBorder(),
+                textStyle: GoogleFonts.dmSans(fontSize: 13),
+              ),
+            ),
         ],
       ),
     );
@@ -1256,6 +1296,7 @@ class _CourtsSection extends StatelessWidget {
       ),
       child: Column(
         children: [
+          _SectionHeading(mobile: !desktop),
           _SectionHeading(mobile: !desktop),
 
           const SizedBox(height: 44),
@@ -1802,6 +1843,39 @@ class _BookingPanel extends StatelessWidget {
               );
             },
           ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 8.0;
+              const minButtonWidth = 88.0;
+
+              final columns =
+                  ((constraints.maxWidth + spacing) /
+                          (minButtonWidth + spacing))
+                      .floor()
+                      .clamp(1, court.slots.length)
+                      .toInt();
+
+              final buttonWidth =
+                  (constraints.maxWidth - (columns - 1) * spacing) / columns;
+
+              return Wrap(
+                spacing: spacing,
+                runSpacing: spacing,
+                children: [
+                  for (final time in court.slots)
+                    SizedBox(
+                      width: buttonWidth,
+                      child: _TimeButton(
+                        time: time,
+                        selected: selectedTime == time,
+                        occupied: occupiedTimes.contains(time),
+                        onTap: () => onTime(time),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
       ],
     );
 
@@ -1812,7 +1886,7 @@ class _BookingPanel extends StatelessWidget {
         !occupiedTimes.contains(selectedTime) &&
         !booked;
 
-    final tabletLayout = !mobile && MediaQuery.sizeOf(context).width < 1280;
+        final tabletLayout = !mobile && MediaQuery.sizeOf(context).width < 1280;
 
     final total = LayoutBuilder(
       builder: (context, constraints) {
@@ -1930,6 +2004,8 @@ class _BookingPanel extends StatelessWidget {
                     Expanded(flex: 2, child: times),
                   ],
                 ),
+                const SizedBox(height: 24),
+                SizedBox(width: double.infinity, child: total),
                 const SizedBox(height: 24),
                 SizedBox(width: double.infinity, child: total),
               ],
@@ -2509,6 +2585,8 @@ class _LimeButton extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
+          const SizedBox(width: 16),
+          const Icon(Icons.arrow_forward, size: 18),
           const SizedBox(width: 16),
           const Icon(Icons.arrow_forward, size: 18),
         ],
