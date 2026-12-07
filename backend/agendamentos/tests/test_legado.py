@@ -63,7 +63,7 @@ class AgendamentoAPITestCase(APITestCase):
         self.data_reserva = timezone.localdate() + timedelta(days=1)
         self.url_list = reverse("agendamento-list")
 
-    def _payload(self, horario="10:00:00", telefone="31999990000"):
+    def _payload(self, horario="15:00:00", telefone="31999990000"):
         return {
             "quadra": self.quadra.id,
             "nome_cliente": "João Silva",
@@ -80,14 +80,14 @@ class AgendamentoAPITestCase(APITestCase):
     def test_bloquear_conflito_horario(self):
         primeira = self.client.post(
             self.url_list,
-            self._payload("10:00:00", "31999990001"),
+            self._payload("15:00:00", "31999990001"),
             format="json",
         )
         self.assertEqual(primeira.status_code, status.HTTP_201_CREATED)
 
         response = self.client.post(
             self.url_list,
-            self._payload("10:00:00", "31999990002"),
+            self._payload("15:00:00", "31999990002"),
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -101,13 +101,13 @@ class AgendamentoAPITestCase(APITestCase):
 
         segunda = self.client.post(
             self.url_list,
-            self._payload("09:00:00", "(31) 99999-0000"),
+            self._payload("09:30:00", "(31) 99999-0000"),
             format="json",
         )
 
         terceira = self.client.post(
             self.url_list,
-            self._payload("10:00:00", "31 99999-0000"),
+            self._payload("15:00:00", "31 99999-0000"),
             format="json",
         )
 
@@ -142,7 +142,7 @@ class AgendamentoAPITestCase(APITestCase):
 
         segunda = self.client.post(
             self.url_list,
-            self._payload("09:00:00", telefone),
+            self._payload("09:30:00", telefone),
             format="json",
         )
 
@@ -173,7 +173,7 @@ class AgendamentoAPITestCase(APITestCase):
 
         terceira = self.client.post(
             self.url_list,
-            self._payload("10:00:00", telefone),
+            self._payload("15:00:00", telefone),
             format="json",
         )
 
@@ -226,7 +226,7 @@ class AgendamentoAPITestCase(APITestCase):
 
         nova_reserva = self.client.post(
             self.url_list,
-            self._payload("09:00:00", telefone),
+            self._payload("09:30:00", telefone),
             format="json",
         )
 
@@ -275,7 +275,7 @@ class AgendamentoAPITestCase(APITestCase):
                     nome_cliente="João Silva",
                     telefone_cliente=telefone,
                     data=self.data_reserva,
-                    horario_inicio=time(9, 0),
+                    horario_inicio=time(9, 30),
                     status=Agendamento.Status.CONFIRMADO,
                     slot_diario=1,
                 )
@@ -299,7 +299,7 @@ class AgendamentoAPITestCase(APITestCase):
             nome_cliente="Ana Silva",
             telefone_cliente="31966665555",
             data=self.data_reserva,
-            horario_inicio=time(16, 0),
+            horario_inicio=time(17, 0),
             status=Agendamento.Status.CONFIRMADO,
         )
         usuario = User.objects.create_user(
@@ -325,7 +325,7 @@ class AgendamentoAPITestCase(APITestCase):
 
         nova_reserva = self.client.post(
             self.url_list,
-            self._payload("16:00:00", "31955554444"),
+            self._payload("17:00:00", "31955554444"),
             format="json",
         )
         self.assertEqual(nova_reserva.status_code, status.HTTP_201_CREATED)
@@ -388,7 +388,7 @@ class RequisitosFinaisTests(APITestCase):
                 "nome_cliente": "Cliente Teste",
                 "telefone_cliente": "31999999999",
                 "data": ontem.isoformat(),
-                "horario_inicio": "10:00:00",
+                "horario_inicio": "15:00:00",
             },
             format="json",
         )

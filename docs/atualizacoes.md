@@ -37,7 +37,7 @@ Sistema Web para Agendamento de Quadras de Tênis
 
 **Tecnologias (final).** Frontend: Flutter/Dart (Web). Backend: Python, Django e Django REST Framework. Banco: SQLite (desenvolvimento) com suporte a PostgreSQL. Integração: HTTP/JSON. CI: GitHub Actions.
 
-**Premissas.** Infraestrutura em planos gratuitos; clientes com internet banda larga e navegador moderno.
+**Premissas.** Infraestrutura em planos gratuitos; clientes com internet banda larga e navegador moderno. Os agendamentos possuem duração fixa de 1 hora e são realizados exclusivamente nos horários de início 08:00, 09:30, 15:00, 17:00 e 18:30, definidos pela equipe e validados pelo backend.
 **Restrições.** Flutter obrigatório; entrega até 06/12/2026; equipe de 5 integrantes (4 h/dia cada).
 
 ---
@@ -55,7 +55,7 @@ Sistema Web para Agendamento de Quadras de Tênis
 | RF05 | Proprietário cadastra novas quadras (HU5) | ✅ |
 | RF06 | Pagamento do agendamento, comprovante e expiração em 10 min (HU6) | ⚠️ relatório cita "confirmação automática", sem pagamento |
 | RF07 | Login e controle de acesso do proprietário | ✅ autenticação por token |
-| RF08 | Reservar horário: 1 h, máx. 2 por dia por cliente (telefone), nome e telefone obrigatórios, sem conflito | ✅ |
+| RF08 | Reservar horário: 1 h, máx. 2 por dia por cliente (telefone), nome e telefone obrigatórios, sem conflito e com início restrito aos horários 08:00, 09:30, 15:00, 17:00 e 18:30 | ✅ |
 | RF09 | Consultar horários disponíveis/ocupados | ✅ |
 | RF10 | Gerenciar, ativar e inativar quadras (quadra inativa não aceita reserva) | ✅ |
 | RF11 | Exibir previsão do tempo (Open-Meteo) — funcionalidade adicional | ✅ |

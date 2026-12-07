@@ -34,7 +34,7 @@ class CancelamentoAPITestCase(APITestCase):
             nome_cliente="Ana Silva",
             telefone_cliente="31999990000",
             data=timezone.localdate() + timedelta(days=1),
-            horario_inicio=time(10, 0),
+            horario_inicio=time(8, 0),
             status=Agendamento.Status.CONFIRMADO,
         )
 
@@ -161,7 +161,7 @@ class CancelamentoAPITestCase(APITestCase):
             nome_cliente="Cliente Antigo",
             telefone_cliente="31988887777",
             data=timezone.localdate() - timedelta(days=1),
-            horario_inicio=time(10, 0),
+            horario_inicio=time(8, 0),
             status=Agendamento.Status.CONFIRMADO,
         )
 
@@ -303,7 +303,7 @@ class CancelamentoAPITestCase(APITestCase):
                 "nome_cliente": "Outro Cliente",
                 "telefone_cliente": "31977776666",
                 "data": self.agendamento.data.isoformat(),
-                "horario_inicio": "10:00:00",
+                "horario_inicio": "08:00:00",
             },
             format="json",
         )
@@ -321,7 +321,7 @@ class CancelamentoAPITestCase(APITestCase):
             nome_cliente="Cliente",
             telefone_cliente=telefone,
             data=self.agendamento.data,
-            horario_inicio=time(14, 0),
+            horario_inicio=time(9, 30),
             status=Agendamento.Status.CONFIRMADO,
             slot_diario=1,
         )
@@ -361,7 +361,7 @@ class CancelamentoAPITestCase(APITestCase):
                 "nome_cliente": "Cliente",
                 "telefone_cliente": telefone,
                 "data": self.agendamento.data.isoformat(),
-                "horario_inicio": "16:00:00",
+                "horario_inicio": "17:00:00",
             },
             format="json",
         )

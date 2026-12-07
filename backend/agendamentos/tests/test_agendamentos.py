@@ -25,7 +25,7 @@ class AgendamentoAPITestCase(APITestCase):
 
         self.url = reverse("agendamento-list")
 
-    def payload(self, horario="10:00:00",
+    def payload(self, horario="15:00:00",
                 telefone="31999990000"):
         return {
             "quadra": self.quadra.id,
@@ -34,6 +34,77 @@ class AgendamentoAPITestCase(APITestCase):
             "data": self.data_reserva.isoformat(),
             "horario_inicio": horario,
         }
+
+    def test_permitir_todos_os_horarios_oficiais(self):
+        horarios = (
+            "08:00:00",
+            "09:30:00",
+            "15:00:00",
+            "17:00:00",
+            "18:30:00",
+        )
+
+        for indice, horario in enumerate(horarios):
+            with self.subTest(horario=horario):
+                response = self.client.post(
+                    self.url,
+                    self.payload(
+                        horario=horario,
+                        telefone=f"3199999{indice:04d}",
+                    ),
+                    format="json",
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_201_CREATED,
+                    response.data,
+                )
+
+        self.assertEqual(
+            Agendamento.objects.count(),
+            5,
+        )
+
+    def test_rejeitar_horarios_fora_da_grade_oficial(self):
+        horarios = (
+            "00:00:00",
+            "07:00:00",
+            "08:30:00",
+            "09:00:00",
+            "10:00:00",
+            "12:00:00",
+            "14:00:00",
+            "16:00:00",
+            "18:00:00",
+            "20:00:00",
+            "23:59:00",
+            "08:00:01",
+        )
+
+        for horario in horarios:
+            with self.subTest(horario=horario):
+                response = self.client.post(
+                    self.url,
+                    self.payload(horario=horario),
+                    format="json",
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    status.HTTP_400_BAD_REQUEST,
+                    response.data,
+                )
+
+                self.assertIn(
+                    "horario_inicio",
+                    response.data,
+                )
+
+        self.assertEqual(
+            Agendamento.objects.count(),
+            0,
+        )
 
     def test_criar_agendamento_sem_autenticacao(self):
         response = self.client.post(
@@ -168,7 +239,7 @@ class AgendamentoAPITestCase(APITestCase):
             status.HTTP_400_BAD_REQUEST,
         )
 
-    def test_permitir_reservas_consecutivas(self):
+    def test_permitir_reservas_em_horarios_distintos(self):
         primeira = self.client.post(
             self.url,
             self.payload("08:00:00"),
@@ -177,7 +248,7 @@ class AgendamentoAPITestCase(APITestCase):
 
         segunda = self.client.post(
             self.url,
-            self.payload("09:00:00"),
+            self.payload("09:30:00"),
             format="json",
         )
 
@@ -234,13 +305,13 @@ class AgendamentoAPITestCase(APITestCase):
 
         segunda = self.client.post(
             self.url,
-            self.payload("09:00:00"),
+            self.payload("09:30:00"),
             format="json",
         )
 
         terceira = self.client.post(
             self.url,
-            self.payload("10:00:00"),
+            self.payload("15:00:00"),
             format="json",
         )
 
@@ -266,7 +337,7 @@ class AgendamentoAPITestCase(APITestCase):
             format="json",
         )
 
-        payload = self.payload("09:00:00")
+        payload = self.payload("09:30:00")
         payload["data"] = (
             self.data_reserva + timedelta(days=1)
         ).isoformat()
@@ -310,7 +381,7 @@ class AgendamentoAPITestCase(APITestCase):
         )
 
         self.assertIn(
-            "10:00",
+            "15:00",
             response.data["horarios_ocupados"],
         )
 
