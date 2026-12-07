@@ -50,6 +50,23 @@ class AuthService {
     return dados['token'] as String;
   }
 
+  Future<void> logout({required String token}) async {
+    final uri = ApiConfig.endpoint('auth/logout/');
+
+    final response = await _client
+        .post(uri, headers: authenticatedHeaders(token))
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode == 200 || response.statusCode == 401) {
+      return;
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: 'Não foi possível encerrar a sessão. Tente novamente.',
+    );
+  }
+
   static Map<String, String> authenticatedHeaders(String token) {
     return {'Accept': 'application/json', 'Authorization': 'Token $token'};
   }
