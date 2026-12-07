@@ -1,5 +1,6 @@
 
 import re
+from datetime import time
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -28,6 +29,14 @@ class QuadraSerializer(serializers.ModelSerializer):
 
 class AgendamentoSerializer(serializers.ModelSerializer):
     quadra_nome = serializers.CharField(source="quadra.nome", read_only=True)
+
+    HORARIOS_OFICIAIS = (
+        time(8, 0),
+        time(9, 30),
+        time(15, 0),
+        time(17, 0),
+        time(18, 30),
+    )
 
     class Meta:
         model = Agendamento
@@ -96,6 +105,15 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         )
 
 
+
+    def validate_horario_inicio(self, value):
+        if value not in self.HORARIOS_OFICIAIS:
+            raise serializers.ValidationError(
+                "Horário inválido. Os horários disponíveis são: "
+                "08:00, 09:30, 15:00, 17:00 e 18:30."
+            )
+
+        return value
 
     def validate_data(self, value):
         if value < timezone.localdate():

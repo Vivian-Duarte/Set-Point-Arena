@@ -111,7 +111,7 @@ class SegurancaAPITestCase(APITestCase):
                 "data": (
                     timezone.localdate() + timedelta(days=2)
                 ).isoformat(),
-                "horario_inicio": "11:00",
+                "horario_inicio": "17:00",
                 "status": "CANCELADO",
             },
             format="json",
