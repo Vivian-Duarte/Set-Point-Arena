@@ -1,0 +1,28 @@
+{
+  "name": "gps",
+  "version": "1.0.0",
+  "description": "Planejamento e acompanhamento do desenvolvimento de um sistema web em Flutter para agendamento de quadras de tênis. Organização da Estrutura Analítica do Projeto (EAP) em entregas e pacotes de trabalho, contemplando documentação, desenvolvimento, testes e entrega final.",
+  "main": "index.js",
+  "directories": {
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vivian-Duarte/GPS.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Vivian-Duarte/GPS/issues"
+  },
+  "homepage": "https://github.com/Vivian-Duarte/GPS#readme",
+  "devDependencies": {
+    "cypress": "^16.5.0"
+  }
+}
