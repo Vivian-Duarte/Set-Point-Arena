@@ -116,7 +116,15 @@ class _TennisAppState extends State<TennisApp> {
               token: _ownerToken!,
               quadraService: _quadraService,
               agendamentoService: _agendamentoService,
-              onLogout: () {
+              onLogout: () async {
+                final token = _ownerToken;
+
+                if (token == null) return;
+
+                await _authService.logout(token: token);
+
+                if (!mounted || _ownerToken != token) return;
+
                 setState(() {
                   _ownerToken = null;
                 });

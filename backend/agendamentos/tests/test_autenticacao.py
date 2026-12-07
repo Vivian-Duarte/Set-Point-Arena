@@ -38,6 +38,50 @@ class AutenticacaoAPITestCase(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("token", response.data)
 
+    def test_logout_invalida_token(self):
+        login = self.client.post(
+            self.url_login,
+            {
+                "username": "proprietario",
+                "password": "Senha@123",
+            },
+            format="json",
+        )
+
+        self.assertEqual(
+            login.status_code,
+            status.HTTP_200_OK,
+        )
+
+        token = login.data["token"]
+
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Token {token}"
+        )
+
+        url_agendamentos = reverse("agendamento-list")
+
+        antes_logout = self.client.get(url_agendamentos)
+
+        self.assertEqual(
+            antes_logout.status_code,
+            status.HTTP_200_OK,
+        )
+
+        logout = self.client.post(reverse("api-logout"))
+
+        self.assertEqual(
+            logout.status_code,
+            status.HTTP_200_OK,
+        )
+
+        depois_logout = self.client.get(url_agendamentos)
+
+        self.assertEqual(
+            depois_logout.status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
+
     def test_login_com_senha_incorreta(self):
         response = self.client.post(
             self.url_login,

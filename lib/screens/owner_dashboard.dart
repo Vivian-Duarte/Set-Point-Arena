@@ -23,7 +23,7 @@ class OwnerDashboard extends StatefulWidget {
   final String token;
   final QuadraService quadraService;
   final AgendamentoService agendamentoService;
-  final VoidCallback onLogout;
+  final Future<void> Function() onLogout;
 
   @override
   State<OwnerDashboard> createState() => _OwnerDashboardState();
@@ -34,6 +34,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
 
   bool _loading = true;
   bool _changing = false;
+  bool _loggingOut = false;
   String? _error;
 
   bool get _busy => _loading || _changing;
@@ -99,6 +100,28 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
 
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _logout() async {
+    if (_loggingOut) return;
+
+    setState(() {
+      _loggingOut = true;
+    });
+
+    try {
+      await widget.onLogout();
+    } catch (error) {
+      if (!mounted) return;
+
+      _showMessage(_errorMessage(error));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loggingOut = false;
+        });
+      }
+    }
   }
 
   Future<void> _openCourtForm({Quadra? quadra}) async {
@@ -462,9 +485,12 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
           title: const Text('Painel do proprietário'),
           actions: [
             TextButton.icon(
-              onPressed: widget.onLogout,
+              onPressed: _loggingOut ? null : _logout,
               icon: const Icon(Icons.logout, color: Colors.white),
-              label: const Text('Sair', style: TextStyle(color: Colors.white)),
+              label: Text(
+                _loggingOut ? 'Saindo...' : 'Sair',
+                style: const TextStyle(color: Colors.white),
+              ),
             ),
             const SizedBox(width: 12),
           ],

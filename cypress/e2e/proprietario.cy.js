@@ -60,8 +60,78 @@ describe('Proprietário: login', () => {
     cy.flt('Painel do proprietário');
     cy.flt('Gerenciamento de quadras');
 
+    cy.intercept(
+      { method: 'POST', pathname: '/api/auth/logout/' },
+      json({ detail: 'Logout realizado com sucesso.' }),
+    ).as('logout');
+
     cy.fltClick('Sair', { exact: false });
+
+    cy.wait('@logout')
+      .its('request.headers.authorization')
+      .should('eq', `Token ${TOKEN}`);
+
     cy.flt('Área do proprietário', { exact: false });
+  });
+
+  it('permite tentar novamente quando o logout falha', () => {
+    cy.intercept(
+      { method: 'POST', pathname: '/api/auth/login/' },
+      json({ token: TOKEN }),
+    ).as('login');
+
+    preencherLogin('admin', 'senha123');
+
+    cy.wait('@login');
+    cy.flt('Painel do proprietário');
+
+    cy.intercept(
+      { method: 'POST', pathname: '/api/auth/logout/' },
+      json({ detail: 'Server error' }, 500),
+    ).as('logoutFalha');
+
+    cy.fltClick('Sair', { exact: false });
+
+    cy.wait('@logoutFalha');
+
+    cy.flt('Não foi possível encerrar a sessão. Tente novamente.');
+    cy.flt('Painel do proprietário');
+
+    cy.intercept(
+      { method: 'POST', pathname: '/api/auth/logout/' },
+      json({ detail: 'Invalid token.' }, 401),
+    ).as('logoutNovaTentativa');
+
+    cy.fltClick('Sair', { exact: false });
+
+    cy.wait('@logoutNovaTentativa')
+      .its('request.headers.authorization')
+      .should('eq', `Token ${TOKEN}`);
+
+    cy.flt('Área do proprietário', { exact: false });
+  });
+
+  it('mostra erro de conexão quando o logout falha', () => {
+    cy.intercept(
+      { method: 'POST', pathname: '/api/auth/login/' },
+      json({ token: TOKEN }),
+    ).as('login');
+
+    preencherLogin('admin', 'senha123');
+
+    cy.wait('@login');
+    cy.flt('Painel do proprietário');
+
+    cy.intercept(
+      { method: 'POST', pathname: '/api/auth/logout/' },
+      { forceNetworkError: true },
+    );
+
+    cy.fltClick('Sair', { exact: false });
+
+    cy.flt('Não foi possível conectar ao servidor. Tente novamente.');
+    cy.flt('Painel do proprietário');
+    cy.flt('Sair', { exact: true });
   });
 });
 
