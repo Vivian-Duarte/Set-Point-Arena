@@ -124,6 +124,71 @@ void main() {
       );
     });
 
+    test('Realiza logout enviando o token', () async {
+      final client = MockClient((request) async {
+        expect(request.method, 'POST');
+        expect(request.url.path, '/api/auth/logout/');
+        expect(request.headers['Authorization'], 'Token token_teste');
+        expect(request.body, isEmpty);
+
+        return http.Response('{"detail":"Logout realizado com sucesso."}', 200);
+      });
+
+      addTearDown(client.close);
+
+      final service = AuthService(client);
+
+      await expectLater(service.logout(token: 'token_teste'), completes);
+    });
+
+    test('Permite logout quando o token ja esta invalido', () async {
+      final client = MockClient((request) async {
+        return http.Response('{"detail":"Invalid token."}', 401);
+      });
+
+      addTearDown(client.close);
+
+      final service = AuthService(client);
+
+      await expectLater(service.logout(token: 'token_teste'), completes);
+    });
+
+    test('Trata erro interno durante o logout', () async {
+      final client = MockClient((request) async {
+        return http.Response('{"detail":"Server error"}', 500);
+      });
+
+      addTearDown(client.close);
+
+      final service = AuthService(client);
+
+      await expectLater(
+        service.logout(token: 'token_teste'),
+        throwsA(
+          isA<ApiException>().having(
+            (error) => error.statusCode,
+            'statusCode',
+            500,
+          ),
+        ),
+      );
+    });
+
+    test('Trata falha de conexao durante o logout', () async {
+      final client = MockClient((request) async {
+        throw http.ClientException('Servidor indisponivel');
+      });
+
+      addTearDown(client.close);
+
+      final service = AuthService(client);
+
+      await expectLater(
+        service.logout(token: 'token_teste'),
+        throwsA(isA<http.ClientException>()),
+      );
+    });
+
     test('Monta cabecalho de autenticacao', () {
       final headers = AuthService.authenticatedHeaders('token_teste');
 
